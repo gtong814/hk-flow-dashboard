@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>港股資金流向 × 大戶指標 Dashboard</title>
+  <title>港股資金流向 × 大戶指標 × CCASS Dashboard</title>
   <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
   <style>
     :root {
@@ -16,6 +16,7 @@
       --down: #ef4444;   /* 紅跌 */
       --accent: #38bdf8;
       --warn: #f59e0b;
+      --purple: #a78bfa;
     }
     * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang HK", "Microsoft JhengHei", sans-serif; }
     body { background: var(--bg); color: var(--text); padding: 16px; line-height: 1.5; }
@@ -23,7 +24,7 @@
     header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 16px; padding-bottom: 12px; border-bottom: 1px solid var(--border); }
     .title-group h1 { font-size: 1.35rem; font-weight: 700; display: flex; align-items: center; gap: 10px; }
     .badge { font-size: 0.78rem; padding: 2px 8px; border-radius: 999px; background: #0c4a6e; color: #7dd3fc; font-weight: 600; }
-    .price-box { display: flex; align-items: baseline; gap: 10px; margin-top: 4px; }
+    .price-box { display: flex; align-items: baseline; gap: 10px; margin-top: 4px; flex-wrap: wrap; }
     .price { font-size: 1.6rem; font-weight: 800; }
     .up { color: var(--up); }
     .down { color: var(--down); }
@@ -32,33 +33,43 @@
     .card { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 16px; }
     .col-3 { grid-column: span 3; }
     .col-4 { grid-column: span 4; }
+    .col-5 { grid-column: span 5; }
     .col-6 { grid-column: span 6; }
+    .col-7 { grid-column: span 7; }
     .col-8 { grid-column: span 8; }
     .col-12 { grid-column: span 12; }
-    @media (max-width: 900px) { .col-3, .col-4, .col-6, .col-8 { grid-column: span 12; } }
+    @media (max-width: 900px) { .col-3, .col-4, .col-5, .col-6, .col-7, .col-8 { grid-column: span 12; } }
     .kpi-label { color: var(--muted); font-size: 0.82rem; margin-bottom: 4px; }
     .kpi-value { font-size: 1.35rem; font-weight: 700; }
     .kpi-sub { font-size: 0.8rem; margin-top: 4px; }
-    h2 { font-size: 1rem; margin-bottom: 12px; display: flex; justify-content: space-between; align-items: center; }
+    h2 { font-size: 1rem; margin-bottom: 12px; display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+    .section-divider { margin: 20px 0 12px; font-size: 1.05rem; font-weight: 700; color: var(--accent); display: flex; align-items: center; gap: 8px; }
     .chart-wrap { position: relative; height: 240px; }
-    table { width: 100%; border-collapse: collapse; font-size: 0.88rem; }
-    th, td { padding: 8px 6px; border-bottom: 1px solid var(--border); text-align: right; }
+    .chart-wrap-tall { position: relative; height: 280px; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.86rem; }
+    th, td { padding: 7px 6px; border-bottom: 1px solid var(--border); text-align: right; }
     th:first-child, td:first-child { text-align: left; }
-    th { color: var(--muted); font-weight: 600; font-size: 0.8rem; }
-    .tag { display: inline-block; padding: 2px 7px; border-radius: 6px; font-size: 0.76rem; font-weight: 600; }
+    th { color: var(--muted); font-weight: 600; font-size: 0.78rem; }
+    .tag { display: inline-block; padding: 2px 7px; border-radius: 6px; font-size: 0.75rem; font-weight: 600; }
     .tag-up { background: rgba(16, 185, 129, 0.16); color: var(--up); }
     .tag-down { background: rgba(239, 68, 68, 0.16); color: var(--down); }
     .tag-warn { background: rgba(245, 158, 11, 0.16); color: var(--warn); }
+    .tag-purple { background: rgba(167, 139, 250, 0.18); color: var(--purple); }
+    .tag-blue { background: rgba(56, 189, 248, 0.16); color: var(--accent); }
     .signal-box { background: rgba(15, 23, 42, 0.6); border: 1px solid var(--border); border-radius: 10px; padding: 12px; margin-bottom: 10px; }
     .signal-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; font-weight: 600; }
     .form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(125px, 1fr)); gap: 10px; }
     label { display: block; font-size: 0.75rem; color: var(--muted); margin-bottom: 3px; }
-    input, select { width: 100%; background: #0f172a; border: 1px solid var(--border); color: var(--text); padding: 6px 8px; border-radius: 6px; font-size: 0.85rem; }
+    input, select, textarea { width: 100%; background: #0f172a; border: 1px solid var(--border); color: var(--text); padding: 6px 8px; border-radius: 6px; font-size: 0.85rem; }
+    textarea { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.8rem; min-height: 92px; resize: vertical; }
     button { background: var(--accent); color: #0f172a; border: none; padding: 8px 16px; border-radius: 8px; font-weight: 700; cursor: pointer; margin-top: 10px; }
     button:hover { opacity: 0.9; }
     .meter { display: flex; gap: 4px; margin-top: 6px; }
     .meter span { flex: 1; height: 8px; border-radius: 4px; background: #334155; }
     .meter span.active { background: var(--up); }
+    .progress-bg { width: 100%; height: 8px; background: #0f172a; border-radius: 999px; overflow: hidden; margin-top: 6px; }
+    .progress-fill { height: 100%; background: var(--accent); border-radius: 999px; }
+    .table-scroll { overflow-x: auto; }
   </style>
 </head>
 <body>
@@ -138,6 +149,71 @@
     </div>
   </div>
 
+  <!-- ==================== CCASS 專區 ==================== -->
+  <div class="section-divider">
+    <span>🏛️ CCASS 中央結算系統持倉與券商追蹤</span>
+    <span class="tag tag-warn" id="ccassSampleBadge">示範數據（可下方手動更新）</span>
+  </div>
+
+  <div class="grid">
+    <div class="card col-3">
+      <div class="kpi-label">前 5 大券商集中度</div>
+      <div class="kpi-value" id="ccassTop5Val">48.20%</div>
+      <div class="progress-bg"><div class="progress-fill" id="ccassTop5Bar" style="width:48.2%"></div></div>
+      <div class="kpi-sub muted" id="ccassTop5Chg">5日變動：+0.45%</div>
+    </div>
+    <div class="card col-3">
+      <div class="kpi-label">前 10 大券商集中度</div>
+      <div class="kpi-value" id="ccassTop10Val">63.80%</div>
+      <div class="progress-bg"><div class="progress-fill" id="ccassTop10Bar" style="width:63.8%; background: var(--purple);"></div></div>
+      <div class="kpi-sub muted" id="ccassTop10Chg">5日變動：+0.20%</div>
+    </div>
+    <div class="card col-3">
+      <div class="kpi-label">北水合計持股 (A00003+A00004)</div>
+      <div class="kpi-value" id="sbTotalVal">14.65%</div>
+      <div class="kpi-sub" id="sbChgTag"><span class="tag tag-up">5日 +0.32% 增持</span></div>
+    </div>
+    <div class="card col-3">
+      <div class="kpi-label">非 CCASS / 市場流通參考</div>
+      <div class="kpi-value" id="nonCcassVal">24.10%</div>
+      <div class="kpi-sub muted">CCASS 總持股：<span id="ccassTotalPct">75.90%</span></div>
+    </div>
+  </div>
+
+  <div class="grid">
+    <div class="card col-5">
+      <h2>
+        <span>主要券商 5 日持股變動 (%)</span>
+        <span class="muted" style="font-size:0.75rem;">綠增 / 紅減</span>
+      </h2>
+      <div class="chart-wrap-tall">
+        <canvas id="ccassChart"></canvas>
+      </div>
+    </div>
+    <div class="card col-7">
+      <h2>
+        <span>CCASS 主要參與者明細</span>
+        <span class="tag tag-blue" id="ccassUpdateDate">參考日期：2026-12-17</span>
+      </h2>
+      <div class="table-scroll">
+        <table>
+          <thead>
+            <tr>
+              <th>參與者代號 / 名稱</th>
+              <th>類型</th>
+              <th>持股 %</th>
+              <th>5日變動 %</th>
+            </tr>
+          </thead>
+          <tbody id="ccassTableBody"></tbody>
+        </table>
+      </div>
+      <div class="muted" style="margin-top:8px; font-size:0.78rem;">
+        提示：港股 CCASS 數據為 T+2 交收紀錄，配合今日即時主動買沽觀察，可分辨屬「單日對倒換手」抑或「機構持續減倉」。
+      </div>
+    </div>
+  </div>
+
   <!-- 三維度交叉確認 -->
   <div class="grid">
     <div class="card col-4">
@@ -147,9 +223,7 @@
           <span>前 5 / 前 10 經紀集中度</span>
           <span class="tag tag-warn" id="ccassTag">待對照</span>
         </div>
-        <div class="muted" id="ccassText">
-          今日盤口顯示「大戶」主動沽出 8.1% 高於買入 1.8%（差額 -6.3%）。需檢查外資／主要券商近 5 日是否同步減倉，或僅屬單日換手。
-        </div>
+        <div class="muted" id="ccassText"></div>
       </div>
     </div>
     <div class="card col-4">
@@ -159,43 +233,62 @@
           <span>A00003 / A00004 動向</span>
           <span class="tag tag-up" id="southboundTag">追蹤中</span>
         </div>
-        <div class="muted" id="southboundText">
-          若淨買入 1,528 萬主要來自散戶（差額 +8.0%），建議確認北水當日是否持續淨流入以提供承接。
-        </div>
+        <div class="muted" id="southboundText"></div>
       </div>
     </div>
     <div class="card col-4">
       <h2>3. 日線／週線趨勢結構</h2>
       <div class="signal-box">
         <div class="signal-header">
-          <span>均線與關鍵價位 (6.216)</span>
+          <span>均線與關鍵價位</span>
           <span class="tag tag-warn" id="trendTag">關鍵位下方</span>
         </div>
-        <div class="muted" id="trendText">
-          現價 6.200 貼近當日加權平均價 6.216。短線留意能否放量企穩 6.216 並超越 5 日淨流入均值 (+2,211.7 萬)。
-        </div>
+        <div class="muted" id="trendText"></div>
       </div>
     </div>
   </div>
 
   <!-- 快速更新數據面板 -->
-  <div class="card col-12">
-    <h2>手動更新截圖數據（即時重繪圖表）</h2>
-    <div class="form-grid">
-      <div><label>股價</label><input type="number" step="0.001" id="inPrice" value="6.200" /></div>
-      <div><label>加權均價</label><input type="number" step="0.001" id="inVwap" value="6.216" /></div>
-      <div><label>淨買入(萬)</label><input type="number" step="1" id="inNet" value="1528" /></div>
-      <div><label>5日均(萬)</label><input type="number" step="0.1" id="inAvg5" value="2211.7" /></div>
-      <div><label>特大戶買%</label><input type="number" step="0.1" id="inXLB" value="2.7" /></div>
-      <div><label>特大戶沽%</label><input type="number" step="0.1" id="inXLS" value="1.9" /></div>
-      <div><label>大戶買%</label><input type="number" step="0.1" id="inLB" value="1.8" /></div>
-      <div><label>大戶沽%</label><input type="number" step="0.1" id="inLS" value="8.1" /></div>
-      <div><label>中戶買%</label><input type="number" step="0.1" id="inMB" value="8.2" /></div>
-      <div><label>中戶沽%</label><input type="number" step="0.1" id="inMS" value="5.0" /></div>
-      <div><label>散戶買%</label><input type="number" step="0.1" id="inSB" value="40.2" /></div>
-      <div><label>散戶沽%</label><input type="number" step="0.1" id="inSS" value="32.2" /></div>
+  <div class="grid">
+    <div class="card col-12">
+      <h2>手動更新截圖數據（即時重繪圖表）</h2>
+      <div class="form-grid">
+        <div><label>股價</label><input type="number" step="0.001" id="inPrice" value="6.200" /></div>
+        <div><label>加權均價</label><input type="number" step="0.001" id="inVwap" value="6.216" /></div>
+        <div><label>淨買入(萬)</label><input type="number" step="1" id="inNet" value="1528" /></div>
+        <div><label>5日均(萬)</label><input type="number" step="0.1" id="inAvg5" value="2211.7" /></div>
+        <div><label>特大戶買%</label><input type="number" step="0.1" id="inXLB" value="2.7" /></div>
+        <div><label>特大戶沽%</label><input type="number" step="0.1" id="inXLS" value="1.9" /></div>
+        <div><label>大戶買%</label><input type="number" step="0.1" id="inLB" value="1.8" /></div>
+        <div><label>大戶沽%</label><input type="number" step="0.1" id="inLS" value="8.1" /></div>
+        <div><label>中戶買%</label><input type="number" step="0.1" id="inMB" value="8.2" /></div>
+        <div><label>中戶沽%</label><input type="number" step="0.1" id="inMS" value="5.0" /></div>
+        <div><label>散戶買%</label><input type="number" step="0.1" id="inSB" value="40.2" /></div>
+        <div><label>散戶沽%</label><input type="number" step="0.1" id="inSS" value="32.2" /></div>
+      </div>
+      <button onclick="applyManualUpdate()">更新資金流 Dashboard</button>
     </div>
-    <button onclick="applyManualUpdate()">更新 Dashboard</button>
+
+    <div class="card col-12">
+      <h2>手動更新 CCASS 數據（支援 CSV 貼上）</h2>
+      <div class="form-grid" style="margin-bottom:10px;">
+        <div><label>CCASS 參考日期</label><input type="text" id="inCcassDate" value="2026-12-17" /></div>
+        <div><label>前 5 集中度 (%)</label><input type="number" step="0.01" id="inTop5" value="48.20" /></div>
+        <div><label>前 5 5日變動 (%)</label><input type="number" step="0.01" id="inTop5Chg" value="0.45" /></div>
+        <div><label>前 10 集中度 (%)</label><input type="number" step="0.01" id="inTop10" value="63.80" /></div>
+        <div><label>前 10 5日變動 (%)</label><input type="number" step="0.01" id="inTop10Chg" value="0.20" /></div>
+        <div><label>CCASS 總持股 (%)</label><input type="number" step="0.01" id="inCcassTotal" value="75.90" /></div>
+      </div>
+      <label>主要券商明細（每行格式：代號,名稱,持股%,5日變動%,類型[外資/北水/中資/本地]）</label>
+      <textarea id="inCcassCsv">C00019,香港上海滙豐銀行,12.40,0.35,外資
+A00003,中國證券登記結算(滬),9.85,0.24,北水
+C00010,花旗銀行,8.62,-0.18,外資
+B01111,摩根大通,6.15,-0.42,外資
+A00004,中國證券登記結算(深),4.80,0.08,北水
+C00039,渣打銀行(香港),4.10,0.12,外資
+B01451,高盛(亞洲),3.25,-0.15,外資</textarea>
+      <button onclick="applyCcassUpdate()">更新 CCASS</button>
+    </div>
   </div>
 </div>
 
@@ -208,9 +301,36 @@
     sBuy: 40.2, sSell: 32.2
   };
 
-  let donutChart, diffChart;
+  const ccassState = {
+    date: '2026-12-17',
+    isSample: true,
+    top5: 48.20,
+    top5Chg: 0.45,
+    top10: 63.80,
+    top10Chg: 0.20,
+    totalPct: 75.90,
+    brokers: [
+      { code: 'C00019', name: '香港上海滙豐銀行', pct: 12.40, chg: 0.35, type: '外資' },
+      { code: 'A00003', name: '中國證券登記結算(滬)', pct: 9.85, chg: 0.24, type: '北水' },
+      { code: 'C00010', name: '花旗銀行', pct: 8.62, chg: -0.18, type: '外資' },
+      { code: 'B01111', name: '摩根大通', pct: 6.15, chg: -0.42, type: '外資' },
+      { code: 'A00004', name: '中國證券登記結算(深)', pct: 4.80, chg: 0.08, type: '北水' },
+      { code: 'C00039', name: '渣打銀行(香港)', pct: 4.10, chg: 0.12, type: '外資' },
+      { code: 'B01451', name: '高盛(亞洲)', pct: 3.25, chg: -0.15, type: '外資' }
+    ]
+  };
+
+  let donutChart, diffChart, ccassChart;
+
+  function getTypeBadge(type) {
+    if (type === '北水') return `<span class="tag tag-purple">${type}</span>`;
+    if (type === '外資') return `<span class="tag tag-blue">${type}</span>`;
+    if (type === '中資') return `<span class="tag tag-warn">${type}</span>`;
+    return `<span class="tag">${type || '其他'}</span>`;
+  }
 
   function render() {
+    // --- 資金流渲染 ---
     const buyTotal = +(state.xlBuy + state.lBuy + state.mBuy + state.sBuy).toFixed(1);
     const sellTotal = +(state.xlSell + state.lSell + state.mSell + state.sSell).toFixed(1);
     const buyRatio = Math.round((buyTotal / (buyTotal + sellTotal)) * 100);
@@ -239,8 +359,7 @@
       { name: '散戶',   b: state.sBuy,  s: state.sSell }
     ];
 
-    const tbody = document.getElementById('tierTableBody');
-    tbody.innerHTML = tiers.map(t => {
+    document.getElementById('tierTableBody').innerHTML = tiers.map(t => {
       const d = +(t.b - t.s).toFixed(1);
       const cls = d > 0 ? 'up' : (d < 0 ? 'down' : 'muted');
       const sign = d > 0 ? '+' : '';
@@ -301,6 +420,92 @@
         plugins: { legend: { display: false } }
       }
     });
+
+    // --- CCASS 渲染 ---
+    document.getElementById('ccassUpdateDate').textContent = `參考日期：${ccassState.date}`;
+    document.getElementById('ccassSampleBadge').style.display = ccassState.isSample ? 'inline-block' : 'none';
+
+    document.getElementById('ccassTop5Val').textContent = `${ccassState.top5.toFixed(2)}%`;
+    document.getElementById('ccassTop5Bar').style.width = `${Math.min(100, Math.max(0, ccassState.top5))}%`;
+    document.getElementById('ccassTop5Chg').textContent = `5日變動：${ccassState.top5Chg >= 0 ? '+' : ''}${ccassState.top5Chg.toFixed(2)}%`;
+
+    document.getElementById('ccassTop10Val').textContent = `${ccassState.top10.toFixed(2)}%`;
+    document.getElementById('ccassTop10Bar').style.width = `${Math.min(100, Math.max(0, ccassState.top10))}%`;
+    document.getElementById('ccassTop10Chg').textContent = `5日變動：${ccassState.top10Chg >= 0 ? '+' : ''}${ccassState.top10Chg.toFixed(2)}%`;
+
+    const nonCcass = Math.max(0, +(100 - ccassState.totalPct).toFixed(2));
+    document.getElementById('ccassTotalPct').textContent = `${ccassState.totalPct.toFixed(2)}%`;
+    document.getElementById('nonCcassVal').textContent = `${nonCcass.toFixed(2)}%`;
+
+    const sbBrokers = ccassState.brokers.filter(b => b.code === 'A00003' || b.code === 'A00004' || b.type === '北水');
+    const sbPct = sbBrokers.reduce((sum, b) => sum + b.pct, 0);
+    const sbChg = sbBrokers.reduce((sum, b) => sum + b.chg, 0);
+    document.getElementById('sbTotalVal').textContent = `${sbPct.toFixed(2)}%`;
+    document.getElementById('sbChgTag').innerHTML = sbChg >= 0
+      ? `<span class="tag tag-up">5日 +${sbChg.toFixed(2)}% 增持</span>`
+      : `<span class="tag tag-down">5日 ${sbChg.toFixed(2)}% 減持</span>`;
+
+    document.getElementById('ccassTableBody').innerHTML = ccassState.brokers.map(b => {
+      const cls = b.chg > 0 ? 'up' : (b.chg < 0 ? 'down' : 'muted');
+      const sign = b.chg > 0 ? '+' : '';
+      return `<tr>
+        <td><strong>${b.code}</strong> <span class="muted">${b.name}</span></td>
+        <td>${getTypeBadge(b.type)}</td>
+        <td>${b.pct.toFixed(2)}%</td>
+        <td class="${cls}"><strong>${sign}${b.chg.toFixed(2)}%</strong></td>
+      </tr>`;
+    }).join('');
+
+    if (ccassChart) ccassChart.destroy();
+    ccassChart = new Chart(document.getElementById('ccassChart'), {
+      type: 'bar',
+      data: {
+        labels: ccassState.brokers.map(b => `${b.code} ${b.name.slice(0, 6)}`),
+        datasets: [{
+          label: '5日變動 (%)',
+          data: ccassState.brokers.map(b => b.chg),
+          backgroundColor: ccassState.brokers.map(b => b.chg >= 0 ? '#10b981' : '#ef4444'),
+          borderRadius: 4
+        }]
+      },
+      options: {
+        indexAxis: 'y',
+        responsive: true,
+        maintainAspectRatio: false,
+        scales: {
+          x: { ticks: { color: '#94a3b8' }, grid: { color: '#334155' } },
+          y: { ticks: { color: '#cbd5e1', font: { size: 11 } }, grid: { display: false } }
+        },
+        plugins: { legend: { display: false } }
+      }
+    });
+
+    // --- 三維度交叉確認連動 ---
+    const ccassTagEl = document.getElementById('ccassTag');
+    if (ccassState.top5Chg > 0.2) {
+      ccassTagEl.className = 'tag tag-up';
+      ccassTagEl.textContent = '籌碼趨集中';
+    } else if (ccassState.top5Chg < -0.2) {
+      ccassTagEl.className = 'tag tag-down';
+      ccassTagEl.textContent = '集中度下降';
+    } else {
+      ccassTagEl.className = 'tag tag-warn';
+      ccassTagEl.textContent = '變動平穩';
+    }
+    document.getElementById('ccassText').textContent =
+      `前 5 大券商佔比 ${ccassState.top5.toFixed(2)}%（5日 ${ccassState.top5Chg >= 0 ? '+' : ''}${ccassState.top5Chg.toFixed(2)}%）。今日大戶主動差額為 ${lDiff >= 0 ? '+' : ''}${lDiff.toFixed(1)}%，宜觀察兩日後交收變化。`;
+
+    const sbTagEl = document.getElementById('southboundTag');
+    sbTagEl.className = sbChg >= 0 ? 'tag tag-up' : 'tag tag-down';
+    sbTagEl.textContent = sbChg >= 0 ? '北水淨流入' : '北水淨流出';
+    document.getElementById('southboundText').textContent =
+      `滬深港股通合計持股 ${sbPct.toFixed(2)}%（5日 ${sbChg >= 0 ? '+' : ''}${sbChg.toFixed(2)}%）。${sbChg >= 0 ? '北水提供一定中線承接。' : '短線缺乏北水托底，留意散戶接貨風險。'}`;
+
+    const trendTagEl = document.getElementById('trendTag');
+    trendTagEl.className = vwapDiff >= 0 ? 'tag tag-up' : 'tag tag-warn';
+    trendTagEl.textContent = vwapDiff >= 0 ? '企穩均價上方' : '關鍵位下方';
+    document.getElementById('trendText').textContent =
+      `現價 ${state.price.toFixed(3)} ${vwapDiff >= 0 ? '高於' : '低於'}當日加權平均價 ${state.vwap.toFixed(3)}。短線留意能否放量企穩並超越 5 日淨流入均值 (+${state.avg5.toLocaleString()} 萬)。`;
   }
 
   function applyManualUpdate() {
@@ -316,6 +521,32 @@
     state.mSell = parseFloat(document.getElementById('inMS').value)    || 0;
     state.sBuy  = parseFloat(document.getElementById('inSB').value)    || 0;
     state.sSell = parseFloat(document.getElementById('inSS').value)    || 0;
+    render();
+  }
+
+  function applyCcassUpdate() {
+    ccassState.date = document.getElementById('inCcassDate').value.trim() || ccassState.date;
+    ccassState.top5 = parseFloat(document.getElementById('inTop5').value) || 0;
+    ccassState.top5Chg = parseFloat(document.getElementById('inTop5Chg').value) || 0;
+    ccassState.top10 = parseFloat(document.getElementById('inTop10').value) || 0;
+    ccassState.top10Chg = parseFloat(document.getElementById('inTop10Chg').value) || 0;
+    ccassState.totalPct = parseFloat(document.getElementById('inCcassTotal').value) || 0;
+    ccassState.isSample = false;
+
+    const lines = document.getElementById('inCcassCsv').value.trim().split('\n');
+    const parsed = lines.map(line => {
+      const [code, name, pct, chg, type] = line.split(',').map(s => (s || '').trim());
+      if (!code || !name) return null;
+      return {
+        code,
+        name,
+        pct: parseFloat(pct) || 0,
+        chg: parseFloat(chg) || 0,
+        type: type || '其他'
+      };
+    }).filter(Boolean);
+
+    if (parsed.length > 0) ccassState.brokers = parsed;
     render();
   }
 
