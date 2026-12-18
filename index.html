@@ -164,23 +164,23 @@
   <div class="grid">
     <div class="card col-3">
       <div class="kpi-label">今日淨買入</div>
-      <div class="kpi-value up" id="netInflow">+1,528 萬</div>
+      <div class="kpi-value up" id="netInflow">+0 萬</div>
       <div class="kpi-sub muted" id="netDiff">比上日：+42.42 萬</div>
     </div>
     <div class="card col-3">
       <div class="kpi-label">5 天平均淨買入</div>
-      <div class="kpi-value" id="avg5d">+2,211.7 萬</div>
-      <div class="kpi-sub" id="avg5dNote"><span class="tag tag-warn">低於 5 日均值</span></div>
+      <div class="kpi-value" id="avg5d">+0 萬</div>
+      <div class="kpi-sub" id="avg5dNote"><span class="tag tag-blue">待輸入</span></div>
     </div>
     <div class="card col-3">
       <div class="kpi-label">加權平均價 (VWAP 參考)</div>
-      <div class="kpi-value" id="vwapVal">6.216</div>
-      <div class="kpi-sub" id="vwapNote"><span class="tag tag-down">現價低於均價 -0.016</span></div>
+      <div class="kpi-value" id="vwapVal">0.000</div>
+      <div class="kpi-sub" id="vwapNote"><span class="tag tag-blue">未設 VWAP</span></div>
     </div>
     <div class="card col-3">
       <div class="kpi-label">主動買沽比率</div>
-      <div class="kpi-value" id="buySellRatio">53 : 47</div>
-      <div class="kpi-sub" id="structureTag"><span class="tag tag-warn">散戶推升／大戶對倒</span></div>
+      <div class="kpi-value" id="buySellRatio">50 : 50</div>
+      <div class="kpi-sub" id="structureTag"><span class="tag tag-blue">待輸入資金流</span></div>
     </div>
   </div>
 
@@ -224,13 +224,13 @@
       <div class="kpi-label">前 5 大券商集中度</div>
       <div class="kpi-value" id="ccassTop5Val">22.13%</div>
       <div class="progress-bg"><div class="progress-fill" id="ccassTop5Bar" style="width:22.13%"></div></div>
-      <div class="kpi-sub muted" id="ccassTop5Chg">5日變動：+1.02%</div>
+      <div class="kpi-sub muted" id="ccassTop5Chg">變動：+1.02%</div>
     </div>
     <div class="card col-3">
       <div class="kpi-label">前 10 大券商集中度</div>
       <div class="kpi-value" id="ccassTop10Val">79.79%</div>
       <div class="progress-bg"><div class="progress-fill" id="ccassTop10Bar" style="width:79.79%; background: var(--purple);"></div></div>
-      <div class="kpi-sub muted" id="ccassTop10Chg">5日變動：+1.13%</div>
+      <div class="kpi-sub muted" id="ccassTop10Chg">變動：+1.13%</div>
     </div>
     <div class="card col-3">
       <div class="kpi-label">北水合計持股 (A00003+A00004)</div>
@@ -539,6 +539,9 @@
         }
         if (typeof q.price === 'number' && !Number.isNaN(q.price)) {
           stocksMap[code].state.price = q.price;
+          if (!stocksMap[code].state.vwap) {
+            stocksMap[code].state.vwap = q.price;
+          }
           updatedCount++;
         }
         if (typeof q.priceChgText === 'string') {
@@ -580,10 +583,13 @@
     const vwapDiff = state.price - state.vwap;
     const lDiff = +(state.lBuy - state.lSell).toFixed(1);
     const sDiff = +(state.sBuy - state.sSell).toFixed(1);
+    const hasFlowData = !(state.net === 0 && state.avg5 === 0);
+    const hasTierData = !(state.xlBuy === 0 && state.xlSell === 0 && state.lBuy === 0 && state.lSell === 0 && state.mBuy === 0 && state.mSell === 0 && state.sBuy === 50 && state.sSell === 50);
+    const hasVwap = state.vwap > 0;
     const sbBrokers = ccassState.brokers.filter(b => b.code === 'A00003' || b.code === 'A00004' || b.type === '北水');
     const sbPct = sbBrokers.reduce((sum, b) => sum + b.pct, 0);
     const sbChg = sbBrokers.reduce((sum, b) => sum + b.chg, 0);
-    return { buyRatio, sellRatio, vwapDiff, lDiff, sDiff, sbPct, sbChg };
+    return { buyRatio, sellRatio, vwapDiff, lDiff, sDiff, hasFlowData, hasTierData, hasVwap, sbPct, sbChg };
   }
 
   function setCompareSort(key) {
@@ -616,16 +622,22 @@
       const isActive = s.code === currentCode;
       const isNegChg = (s.priceChgText || '').trim().startsWith('-');
       const vwapSign = m.vwapDiff >= 0 ? '+' : '';
-      const netCls = s.state.net >= 0 ? 'up' : 'down';
+      const netCls = !m.hasFlowData ? 'muted' : (s.state.net >= 0 ? 'up' : 'down');
       const netSign = s.state.net >= 0 ? '+' : '';
-      const vsAvg5 = s.state.net >= s.state.avg5
-        ? `<span class="tag tag-up">高於均值</span>`
-        : `<span class="tag tag-warn">低於均值</span>`;
+      const vsAvg5 = !m.hasFlowData
+        ? `<span class="tag tag-blue">待輸入</span>`
+        : (s.state.net >= s.state.avg5
+            ? `<span class="tag tag-up">高於均值</span>`
+            : `<span class="tag tag-warn">低於均值</span>`);
+      const vwapCell = m.hasVwap
+        ? `<td class="${m.vwapDiff >= 0 ? 'up' : 'down'}">${vwapSign}${m.vwapDiff.toFixed(3)}</td>`
+        : `<td class="muted">未設 VWAP</td>`;
       const sbCls = m.sbChg >= 0 ? 'up' : 'down';
       const sbSign = m.sbChg >= 0 ? '+' : '';
 
       let signalTag = `<span class="tag tag-warn">分歧觀望</span>`;
-      if (s.state.price === 0 && s.state.net === 0) signalTag = `<span class="tag tag-blue">待同步</span>`;
+      if (!m.hasFlowData && s.ccassState.top5 === 0) signalTag = `<span class="tag tag-blue">待同步</span>`;
+      else if (!m.hasFlowData) signalTag = `<span class="tag tag-blue">待輸入資金流</span>`;
       else if (m.sbChg > 0.2 && s.state.net > 0) signalTag = `<span class="tag tag-up">資金北水共振</span>`;
       else if (m.lDiff < -2 && m.sDiff > 2) signalTag = `<span class="tag tag-down">大戶派發／散戶接</span>`;
       else if (m.sbChg < -0.2 && s.state.net < 0) signalTag = `<span class="tag tag-down">雙向流出</span>`;
@@ -633,7 +645,7 @@
       return `<tr class="compare-row ${isActive ? 'active-row' : ''}" onclick="switchStock('${s.code}')">
         <td><strong>${s.code}</strong> <span class="muted">${s.name}</span></td>
         <td class="${s.state.price === 0 ? 'muted' : (isNegChg ? 'down' : 'up')}"><strong>${s.state.price.toFixed(3)}</strong> <span class="muted">${s.priceChgText || ''}</span></td>
-        <td class="${m.vwapDiff >= 0 ? 'up' : 'down'}">${vwapSign}${m.vwapDiff.toFixed(3)}</td>
+        ${vwapCell}
         <td class="${netCls}"><strong>${netSign}${s.state.net.toLocaleString()} 萬</strong></td>
         <td>${vsAvg5}</td>
         <td>${m.buyRatio} : ${m.sellRatio}</td>
@@ -868,17 +880,32 @@
 
     document.getElementById('vwapVal').textContent = state.vwap.toFixed(3);
     document.getElementById('netInflow').textContent = (state.net >= 0 ? '+' : '') + state.net.toLocaleString() + ' 萬';
-    document.getElementById('netInflow').className = 'kpi-value ' + (state.net >= 0 ? 'up' : 'down');
+    document.getElementById('netInflow').className = 'kpi-value ' + (!m.hasFlowData ? 'muted' : (state.net >= 0 ? 'up' : 'down'));
     document.getElementById('avg5d').textContent = (state.avg5 >= 0 ? '+' : '') + state.avg5.toLocaleString() + ' 萬';
     document.getElementById('buySellRatio').textContent = `${m.buyRatio} : ${m.sellRatio}`;
 
-    document.getElementById('vwapNote').innerHTML = m.vwapDiff >= 0
-      ? `<span class="tag tag-up">現價高於均價 +${m.vwapDiff.toFixed(3)}</span>`
-      : `<span class="tag tag-down">現價低於均價 ${m.vwapDiff.toFixed(3)}</span>`;
+    document.getElementById('vwapNote').innerHTML = !m.hasVwap
+      ? `<span class="tag tag-blue">未設 VWAP</span>`
+      : (m.vwapDiff >= 0
+          ? `<span class="tag tag-up">現價高於均價 +${m.vwapDiff.toFixed(3)}</span>`
+          : `<span class="tag tag-down">現價低於均價 ${m.vwapDiff.toFixed(3)}</span>`);
 
-    document.getElementById('avg5dNote').innerHTML = state.net >= state.avg5
-      ? `<span class="tag tag-up">高於 5 日均值</span>`
-      : `<span class="tag tag-warn">低於 5 日均值</span>`;
+    document.getElementById('avg5dNote').innerHTML = !m.hasFlowData
+      ? `<span class="tag tag-blue">待輸入</span>`
+      : (state.net >= state.avg5
+          ? `<span class="tag tag-up">高於 5 日均值</span>`
+          : `<span class="tag tag-warn">低於 5 日均值</span>`);
+
+    const structEl = document.getElementById('structureTag');
+    if (!m.hasTierData) {
+      structEl.innerHTML = `<span class="tag tag-blue">待輸入資金流</span>`;
+    } else if (m.lDiff < -2 && m.sDiff > 2) {
+      structEl.innerHTML = `<span class="tag tag-warn">散戶推升／大戶對倒</span>`;
+    } else if (m.lDiff > 2) {
+      structEl.innerHTML = `<span class="tag tag-up">大戶主動承接</span>`;
+    } else {
+      structEl.innerHTML = `<span class="tag tag-blue">資金分歧不明顯</span>`;
+    }
 
     const tiers = [
       { name: '特大戶', b: state.xlBuy, s: state.xlSell },
@@ -899,10 +926,11 @@
       </tr>`;
     }).join('');
 
-    document.getElementById('tierSummary').textContent =
-      m.lDiff < -2 && m.sDiff > 2
-        ? '盤面特徵：散戶/中戶推升，大戶趁高派發對倒。'
-        : (m.lDiff > 2 ? '盤面特徵：大戶資金主動承接偏強。' : '盤面特徵：各層級資金分歧不明顯。');
+    document.getElementById('tierSummary').textContent = !m.hasTierData
+      ? '盤面特徵：尚未輸入分層資金數據。'
+      : (m.lDiff < -2 && m.sDiff > 2
+          ? '盤面特徵：散戶/中戶推升，大戶趁高派發對倒。'
+          : (m.lDiff > 2 ? '盤面特徵：大戶資金主動承接偏強。' : '盤面特徵：各層級資金分歧不明顯。'));
 
     const donutData = [state.xlBuy, state.lBuy, state.mBuy, state.sBuy, state.sSell, state.mSell, state.lSell, state.xlSell];
     const diffData = tiers.map(t => +(t.b - t.s).toFixed(1));
@@ -1014,10 +1042,16 @@
       `滬深港股通合計持股 ${m.sbPct.toFixed(2)}%（變動 ${m.sbChg >= 0 ? '+' : ''}${m.sbChg.toFixed(2)}%）。${m.sbChg >= 0 ? '北水提供一定中線承接。' : '短線缺乏北水托底，留意散戶接貨風險。'}`;
 
     const trendTagEl = document.getElementById('trendTag');
-    trendTagEl.className = m.vwapDiff >= 0 ? 'tag tag-up' : 'tag tag-warn';
-    trendTagEl.textContent = m.vwapDiff >= 0 ? '企穩均價上方' : '關鍵位下方';
-    document.getElementById('trendText').textContent =
-      `現價 ${state.price.toFixed(3)} ${m.vwapDiff >= 0 ? '高於' : '低於'}當日加權平均價 ${state.vwap.toFixed(3)}。短線留意能否放量企穩並超越 5 日淨流入均值 (+${state.avg5.toLocaleString()} 萬)。`;
+    if (!m.hasVwap) {
+      trendTagEl.className = 'tag tag-blue';
+      trendTagEl.textContent = '未設 VWAP';
+      document.getElementById('trendText').textContent = '尚未設定當日加權平均價 (VWAP)，請同步股價或手動填入。';
+    } else {
+      trendTagEl.className = m.vwapDiff >= 0 ? 'tag tag-up' : 'tag tag-warn';
+      trendTagEl.textContent = m.vwapDiff >= 0 ? '企穩均價上方' : '關鍵位下方';
+      document.getElementById('trendText').textContent =
+        `現價 ${state.price.toFixed(3)} ${m.vwapDiff >= 0 ? '高於' : '低於'}當日加權平均價 ${state.vwap.toFixed(3)}。短線留意能否放量企穩並超越 5 日淨流入均值 (+${state.avg5.toLocaleString()} 萬)。`;
+    }
 
     renderHistory();
   }
