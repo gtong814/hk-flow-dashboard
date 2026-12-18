@@ -22,8 +22,9 @@
     body { background: var(--bg); color: var(--text); padding: 16px; line-height: 1.5; }
     .container { max-width: 1180px; margin: 0 auto; }
     header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 16px; padding-bottom: 12px; border-bottom: 1px solid var(--border); }
-    .title-group h1 { font-size: 1.35rem; font-weight: 700; display: flex; align-items: center; gap: 10px; }
+    .title-group h1 { font-size: 1.35rem; font-weight: 700; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
     .badge { font-size: 0.78rem; padding: 2px 8px; border-radius: 999px; background: #0c4a6e; color: #7dd3fc; font-weight: 600; }
+    .badge-save { font-size: 0.75rem; padding: 2px 8px; border-radius: 999px; background: rgba(16, 185, 129, 0.16); color: var(--up); font-weight: 600; }
     .price-box { display: flex; align-items: baseline; gap: 10px; margin-top: 4px; flex-wrap: wrap; }
     .price { font-size: 1.6rem; font-weight: 800; }
     .up { color: var(--up); }
@@ -65,8 +66,12 @@
     textarea { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.8rem; min-height: 92px; resize: vertical; }
     button { background: var(--accent); color: #0f172a; border: none; padding: 8px 16px; border-radius: 8px; font-weight: 700; cursor: pointer; margin-top: 10px; }
     button:hover { opacity: 0.9; }
+    .btn-ghost { background: transparent; color: var(--muted); border: 1px solid var(--border); }
+    .btn-ghost:hover { color: var(--text); border-color: var(--muted); }
     .btn-del { background: transparent; color: var(--down); border: 1px solid rgba(239, 68, 68, 0.4); padding: 2px 8px; border-radius: 6px; font-size: 0.75rem; font-weight: 600; margin-top: 0; }
     .btn-del:hover { background: rgba(239, 68, 68, 0.15); }
+    .action-row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-top: 10px; }
+    .action-row button { margin-top: 0; }
     .meter { display: flex; gap: 4px; margin-top: 6px; }
     .meter span { flex: 1; height: 8px; border-radius: 4px; background: #334155; }
     .meter span.active { background: var(--up); }
@@ -82,6 +87,7 @@
       <h1>
         <span id="stockTitle">01177 中國生物製藥</span>
         <span class="badge" id="updateDate">2026-12-18</span>
+        <span class="badge-save" id="saveStatus">已自動保存至瀏覽器</span>
       </h1>
       <div class="price-box">
         <span class="price up" id="priceVal">6.200</span>
@@ -200,6 +206,10 @@
         <div><label>北水持股 (%)</label><input type="number" step="0.01" id="histSb" value="14.65" /></div>
         <div><button style="width:100%; margin-top:0;" onclick="addHistoryRecord()">新增／更新該日紀錄</button></div>
       </div>
+      <div class="action-row">
+        <button class="btn-ghost" onclick="resetAllDefaults()">還原預設數據（清除本地快取）</button>
+        <span class="muted" id="histCountText">共 6 筆紀錄</span>
+      </div>
       <div class="table-scroll" style="margin-top:12px; max-height:190px; overflow-y:auto;">
         <table>
           <thead>
@@ -288,7 +298,7 @@
   <!-- 快速更新數據面板 -->
   <div class="grid">
     <div class="card col-12">
-      <h2>手動更新截圖數據（即時重繪圖表）</h2>
+      <h2>手動更新截圖數據（即時重繪圖表並保存）</h2>
       <div class="form-grid">
         <div><label>股價</label><input type="number" step="0.001" id="inPrice" value="6.200" /></div>
         <div><label>加權均價</label><input type="number" step="0.001" id="inVwap" value="6.216" /></div>
@@ -307,7 +317,7 @@
     </div>
 
     <div class="card col-12">
-      <h2>手動更新 CCASS 數據（支援 CSV 貼上）</h2>
+      <h2>手動更新 CCASS 數據（支援 CSV 貼上並保存）</h2>
       <div class="form-grid" style="margin-bottom:10px;">
         <div><label>CCASS 參考日期</label><input type="text" id="inCcassDate" value="2026-12-17" /></div>
         <div><label>前 5 集中度 (%)</label><input type="number" step="0.01" id="inTop5" value="48.20" /></div>
@@ -330,7 +340,9 @@ B01451,高盛(亞洲),3.25,-0.15,外資</textarea>
 </div>
 
 <script>
-  const state = {
+  const STORAGE_KEY = 'hk_stock_dashboard_v1';
+
+  const DEFAULT_STATE = {
     price: 6.200, vwap: 6.216, net: 1528, avg5: 2211.7,
     xlBuy: 2.7, xlSell: 1.9,
     lBuy: 1.8,  lSell: 8.1,
@@ -338,7 +350,7 @@ B01451,高盛(亞洲),3.25,-0.15,外資</textarea>
     sBuy: 40.2, sSell: 32.2
   };
 
-  const ccassState = {
+  const DEFAULT_CCASS = {
     date: '2026-12-17',
     isSample: true,
     top5: 48.20,
@@ -357,8 +369,7 @@ B01451,高盛(亞洲),3.25,-0.15,外資</textarea>
     ]
   };
 
-  // 歷史趨勢示範紀錄
-  let ccassHistory = [
+  const DEFAULT_HISTORY = [
     { date: '2026-12-10', price: 5.950, top5: 47.60, sb: 14.20 },
     { date: '2026-12-11', price: 6.010, top5: 47.75, sb: 14.33 },
     { date: '2026-12-12', price: 5.980, top5: 47.80, sb: 14.40 },
@@ -367,7 +378,81 @@ B01451,高盛(亞洲),3.25,-0.15,外資</textarea>
     { date: '2026-12-17', price: 6.200, top5: 48.20, sb: 14.65 }
   ];
 
+  let state = structuredClone(DEFAULT_STATE);
+  let ccassState = structuredClone(DEFAULT_CCASS);
+  let ccassHistory = structuredClone(DEFAULT_HISTORY);
   let donutChart, diffChart, ccassChart, ccassTrendChart;
+
+  function loadFromStorage() {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (!raw) return;
+      const parsed = JSON.parse(raw);
+      if (parsed.state) state = { ...DEFAULT_STATE, ...parsed.state };
+      if (parsed.ccassState) {
+        ccassState = {
+          ...DEFAULT_CCASS,
+          ...parsed.ccassState,
+          brokers: Array.isArray(parsed.ccassState.brokers) && parsed.ccassState.brokers.length
+            ? parsed.ccassState.brokers
+            : DEFAULT_CCASS.brokers
+        };
+      }
+      if (Array.isArray(parsed.ccassHistory) && parsed.ccassHistory.length) {
+        ccassHistory = parsed.ccassHistory;
+      }
+      syncInputsFromState();
+      document.getElementById('saveStatus').textContent = '已載入本地紀錄';
+    } catch (e) {
+      console.warn('讀取 localStorage 失敗：', e);
+    }
+  }
+
+  function saveToStorage() {
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify({ state, ccassState, ccassHistory }));
+      const now = new Date().toLocaleTimeString('zh-HK', { hour12: false });
+      document.getElementById('saveStatus').textContent = `已保存 (${now})`;
+    } catch (e) {
+      document.getElementById('saveStatus').textContent = '保存失敗（儲存空間已滿）';
+    }
+  }
+
+  function syncInputsFromState() {
+    document.getElementById('inPrice').value = state.price;
+    document.getElementById('inVwap').value = state.vwap;
+    document.getElementById('inNet').value = state.net;
+    document.getElementById('inAvg5').value = state.avg5;
+    document.getElementById('inXLB').value = state.xlBuy;
+    document.getElementById('inXLS').value = state.xlSell;
+    document.getElementById('inLB').value = state.lBuy;
+    document.getElementById('inLS').value = state.lSell;
+    document.getElementById('inMB').value = state.mBuy;
+    document.getElementById('inMS').value = state.mSell;
+    document.getElementById('inSB').value = state.sBuy;
+    document.getElementById('inSS').value = state.sSell;
+
+    document.getElementById('inCcassDate').value = ccassState.date;
+    document.getElementById('inTop5').value = ccassState.top5;
+    document.getElementById('inTop5Chg').value = ccassState.top5Chg;
+    document.getElementById('inTop10').value = ccassState.top10;
+    document.getElementById('inTop10Chg').value = ccassState.top10Chg;
+    document.getElementById('inCcassTotal').value = ccassState.totalPct;
+    document.getElementById('inCcassCsv').value = ccassState.brokers
+      .map(b => `${b.code},${b.name},${b.pct},${b.chg},${b.type}`)
+      .join('\n');
+  }
+
+  function resetAllDefaults() {
+    if (!confirm('確定要清除瀏覽器內保存的紀錄並還原預設數據嗎？')) return;
+    localStorage.removeItem(STORAGE_KEY);
+    state = structuredClone(DEFAULT_STATE);
+    ccassState = structuredClone(DEFAULT_CCASS);
+    ccassHistory = structuredClone(DEFAULT_HISTORY);
+    syncInputsFromState();
+    document.getElementById('saveStatus').textContent = '已還原預設';
+    render();
+  }
 
   function getTypeBadge(type) {
     if (type === '北水') return `<span class="tag tag-purple">${type}</span>`;
@@ -378,6 +463,7 @@ B01451,高盛(亞洲),3.25,-0.15,外資</textarea>
 
   function renderHistory() {
     ccassHistory.sort((a, b) => a.date.localeCompare(b.date));
+    document.getElementById('histCountText').textContent = `共 ${ccassHistory.length} 筆紀錄`;
 
     document.getElementById('histTableBody').innerHTML = ccassHistory.map((row, idx) => `
       <tr>
@@ -469,17 +555,18 @@ B01451,高盛(亞洲),3.25,-0.15,外資</textarea>
     } else {
       ccassHistory.push({ date, price, top5, sb });
     }
+    saveToStorage();
     renderHistory();
   }
 
   function deleteHistoryRecord(idx) {
     if (ccassHistory.length <= 1) return;
     ccassHistory.splice(idx, 1);
+    saveToStorage();
     renderHistory();
   }
 
   function render() {
-    // --- 資金流渲染 ---
     const buyTotal = +(state.xlBuy + state.lBuy + state.mBuy + state.sBuy).toFixed(1);
     const sellTotal = +(state.xlSell + state.lSell + state.mSell + state.sSell).toFixed(1);
     const buyRatio = Math.round((buyTotal / (buyTotal + sellTotal)) * 100);
@@ -570,7 +657,6 @@ B01451,高盛(亞洲),3.25,-0.15,外資</textarea>
       }
     });
 
-    // --- CCASS 渲染 ---
     document.getElementById('ccassUpdateDate').textContent = `參考日期：${ccassState.date}`;
     document.getElementById('ccassSampleBadge').style.display = ccassState.isSample ? 'inline-block' : 'none';
 
@@ -629,7 +715,6 @@ B01451,高盛(亞洲),3.25,-0.15,外資</textarea>
       }
     });
 
-    // --- 三維度交叉確認連動 ---
     const ccassTagEl = document.getElementById('ccassTag');
     if (ccassState.top5Chg > 0.2) {
       ccassTagEl.className = 'tag tag-up';
@@ -672,6 +757,7 @@ B01451,高盛(亞洲),3.25,-0.15,外資</textarea>
     state.mSell = parseFloat(document.getElementById('inMS').value)    || 0;
     state.sBuy  = parseFloat(document.getElementById('inSB').value)    || 0;
     state.sSell = parseFloat(document.getElementById('inSS').value)    || 0;
+    saveToStorage();
     render();
   }
 
@@ -698,9 +784,11 @@ B01451,高盛(亞洲),3.25,-0.15,外資</textarea>
     }).filter(Boolean);
 
     if (parsed.length > 0) ccassState.brokers = parsed;
+    saveToStorage();
     render();
   }
 
+  loadFromStorage();
   render();
 </script>
 </body>
