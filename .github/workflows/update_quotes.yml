@@ -1,0 +1,28 @@
+name: Update HK Stock Quotes
+
+on:
+  schedule:
+    # 港股交易時段（UTC -> HKT +8）：01:30 UTC = 09:30, 08:15 UTC = 16:15
+    - cron: "30 1 * * 1-5"
+    - cron: "15 8 * * 1-5"
+  workflow_dispatch: {}
+
+permissions:
+  contents: write
+
+jobs:
+  fetch:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: pip install yfinance
+      - run: python scripts/fetch_quotes.py
+      - run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add data/quotes.json
+          git diff --staged --quiet || git commit -m "chore: update HK stock quotes"
+          git push
