@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>港股資金流向 × 大戶指標 Dashboard</title>
+  <title>港股資金流向 × 大戶指標 × CCASS Dashboard</title>
   <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
   <style>
     :root {
@@ -19,27 +19,40 @@
     }
     * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang HK", "Microsoft JhengHei", sans-serif; }
     body { background: var(--bg); color: var(--text); padding: 16px; line-height: 1.5; }
-    .container { max-width: 1180px; margin: 0 auto; }
+    .container { max-width: 1200px; margin: 0 auto; }
     header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 16px; padding-bottom: 12px; border-bottom: 1px solid var(--border); }
-    .title-group h1 { font-size: 1.35rem; font-weight: 700; display: flex; align-items: center; gap: 10px; }
+    .title-group h1 { font-size: 1.35rem; font-weight: 700; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
     .badge { font-size: 0.78rem; padding: 2px 8px; border-radius: 999px; background: #0c4a6e; color: #7dd3fc; font-weight: 600; }
-    .price-box { display: flex; align-items: baseline; gap: 10px; margin-top: 4px; }
+    .price-box { display: flex; align-items: baseline; gap: 10px; margin-top: 4px; flex-wrap: wrap; }
     .price { font-size: 1.6rem; font-weight: 800; }
     .up { color: var(--up); }
     .down { color: var(--down); }
     .muted { color: var(--muted); font-size: 0.85rem; }
+    .nav-bar { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; align-items: center; justify-content: space-between; }
+    .btn-group { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    .btn-link {
+      display: inline-flex; align-items: center; gap: 6px;
+      text-decoration: none; font-size: 0.82rem; font-weight: 600;
+      padding: 6px 12px; border-radius: 8px;
+      background: #1e293b; color: var(--text); border: 1px solid var(--border);
+    }
+    .btn-link:hover { border-color: var(--accent); color: var(--accent); }
+    .btn-link.primary { background: #0284c7; border-color: #0284c7; color: #fff; }
+    .ticker-pill {
+      padding: 4px 10px; border-radius: 999px; font-size: 0.78rem; font-weight: 600;
+      background: #0f172a; border: 1px solid var(--border); color: var(--muted); cursor: pointer;
+    }
+    .ticker-pill.active, .ticker-pill:hover { border-color: var(--accent); color: var(--accent); }
     .grid { display: grid; grid-template-columns: repeat(12, 1fr); gap: 14px; margin-bottom: 14px; }
     .card { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 16px; }
     .col-3 { grid-column: span 3; }
     .col-4 { grid-column: span 4; }
-    .col-6 { grid-column: span 6; }
-    .col-8 { grid-column: span 8; }
     .col-12 { grid-column: span 12; }
-    @media (max-width: 900px) { .col-3, .col-4, .col-6, .col-8 { grid-column: span 12; } }
+    @media (max-width: 900px) { .col-3, .col-4 { grid-column: span 12; } }
     .kpi-label { color: var(--muted); font-size: 0.82rem; margin-bottom: 4px; }
     .kpi-value { font-size: 1.35rem; font-weight: 700; }
     .kpi-sub { font-size: 0.8rem; margin-top: 4px; }
-    h2 { font-size: 1rem; margin-bottom: 12px; display: flex; justify-content: space-between; align-items: center; }
+    h2 { font-size: 1rem; margin-bottom: 12px; display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
     .chart-wrap { position: relative; height: 240px; }
     table { width: 100%; border-collapse: collapse; font-size: 0.88rem; }
     th, td { padding: 8px 6px; border-bottom: 1px solid var(--border); text-align: right; }
@@ -49,16 +62,19 @@
     .tag-up { background: rgba(16, 185, 129, 0.16); color: var(--up); }
     .tag-down { background: rgba(239, 68, 68, 0.16); color: var(--down); }
     .tag-warn { background: rgba(245, 158, 11, 0.16); color: var(--warn); }
-    .signal-box { background: rgba(15, 23, 42, 0.6); border: 1px solid var(--border); border-radius: 10px; padding: 12px; margin-bottom: 10px; }
+    .signal-box { background: rgba(15, 23, 42, 0.6); border: 1px solid var(--border); border-radius: 10px; padding: 12px; }
     .signal-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; font-weight: 600; }
     .form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(125px, 1fr)); gap: 10px; }
     label { display: block; font-size: 0.75rem; color: var(--muted); margin-bottom: 3px; }
-    input, select { width: 100%; background: #0f172a; border: 1px solid var(--border); color: var(--text); padding: 6px 8px; border-radius: 6px; font-size: 0.85rem; }
-    button { background: var(--accent); color: #0f172a; border: none; padding: 8px 16px; border-radius: 8px; font-weight: 700; cursor: pointer; margin-top: 10px; }
-    button:hover { opacity: 0.9; }
+    input { width: 100%; background: #0f172a; border: 1px solid var(--border); color: var(--text); padding: 6px 8px; border-radius: 6px; font-size: 0.85rem; }
+    button.primary-btn { background: var(--accent); color: #0f172a; border: none; padding: 8px 16px; border-radius: 8px; font-weight: 700; cursor: pointer; margin-top: 10px; }
     .meter { display: flex; gap: 4px; margin-top: 6px; }
     .meter span { flex: 1; height: 8px; border-radius: 4px; background: #334155; }
     .meter span.active { background: var(--up); }
+    .iframe-wrap { width: 100%; height: 640px; border: 1px solid var(--border); border-radius: 10px; overflow: hidden; background: #0f172a; }
+    iframe { width: 100%; height: 100%; border: none; }
+    .ccass-kv { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 10px; margin-top: 10px; }
+    .kv-item { background: #0f172a; border: 1px solid var(--border); border-radius: 8px; padding: 10px; }
   </style>
 </head>
 <body>
@@ -83,6 +99,22 @@
     </div>
   </header>
 
+  <div class="nav-bar">
+    <div class="btn-group">
+      <button class="ticker-pill active" onclick="selectStock('01177','中國生物製藥')">01177 中生製藥</button>
+      <button class="ticker-pill" onclick="selectStock('00700','騰訊控股')">00700 騰訊</button>
+      <button class="ticker-pill" onclick="selectStock('09988','阿里巴巴-W')">09988 阿里</button>
+      <button class="ticker-pill" onclick="selectStock('02318','中國平安')">02318 平保</button>
+      <button class="ticker-pill" onclick="selectStock('06693','赤峰黃金')">06693 赤峰黃金</button>
+      <input id="customCode" placeholder="輸入代碼 如 01810" style="width:125px;" />
+      <button class="ticker-pill" onclick="loadCustomCode()">查詢</button>
+    </div>
+    <div class="btn-group">
+      <a class="btn-link primary" href="https://gtong814.github.io/hk-ccass-dashboard2/" target="_blank" rel="noopener">CCASS 直播頁 ↗</a>
+      <a class="btn-link" href="https://github.com/gtong814/hk-ccass-dashboard2/tree/main/data" target="_blank" rel="noopener">data/ 資料夾 ↗</a>
+    </div>
+  </div>
+
   <!-- 核心 KPI -->
   <div class="grid">
     <div class="card col-3">
@@ -103,53 +135,43 @@
     <div class="card col-3">
       <div class="kpi-label">主動買沽比率</div>
       <div class="kpi-value" id="buySellRatio">53 : 47</div>
-      <div class="kpi-sub" id="structureTag"><span class="tag tag-warn">散戶推升／大戶對倒</span></div>
+      <div class="kpi-sub"><span class="tag tag-warn">散戶推升／大戶對倒</span></div>
     </div>
   </div>
 
-  <!-- 圖表與分層資金表 -->
+  <!-- 分層資金圖表 -->
   <div class="grid">
     <div class="card col-4">
       <h2>分層主動買沽佔比</h2>
-      <div class="chart-wrap">
-        <canvas id="donutChart"></canvas>
-      </div>
+      <div class="chart-wrap"><canvas id="donutChart"></canvas></div>
     </div>
     <div class="card col-4">
       <h2>各層級買賣差額 (買 - 沽 %)</h2>
-      <div class="chart-wrap">
-        <canvas id="diffChart"></canvas>
-      </div>
+      <div class="chart-wrap"><canvas id="diffChart"></canvas></div>
     </div>
     <div class="card col-4">
       <h2>分層資金明細</h2>
       <table>
-        <thead>
-          <tr>
-            <th>層級</th>
-            <th>買入</th>
-            <th>沽出</th>
-            <th>差額</th>
-          </tr>
-        </thead>
+        <thead><tr><th>層級</th><th>買入</th><th>沽出</th><th>差額</th></tr></thead>
         <tbody id="tierTableBody"></tbody>
       </table>
       <div class="muted" style="margin-top:10px; font-size:0.8rem;" id="tierSummary"></div>
     </div>
   </div>
 
-  <!-- 三維度交叉確認 -->
+  <!-- 三維度交叉確認 + CCASS 實際 JSON 對應區 -->
   <div class="grid">
     <div class="card col-4">
       <h2>1. CCASS 持倉集中度</h2>
       <div class="signal-box">
         <div class="signal-header">
-          <span>前 5 / 前 10 經紀集中度</span>
-          <span class="tag tag-warn" id="ccassTag">待對照</span>
+          <span>latest.json / stocks/</span>
+          <span class="tag tag-warn" id="ccassTag">載入中</span>
         </div>
         <div class="muted" id="ccassText">
-          今日盤口顯示「大戶」主動沽出 8.1% 高於買入 1.8%（差額 -6.3%）。需檢查外資／主要券商近 5 日是否同步減倉，或僅屬單日換手。
+          大戶主動沽出 8.1% 高於買入 1.8%（差額 -6.3%）。正在讀取 hk-ccass-dashboard2 的 data/latest.json 與 data/stocks/{code}.json。
         </div>
+        <div class="ccass-kv" id="ccassKv"></div>
       </div>
     </div>
     <div class="card col-4">
@@ -157,10 +179,10 @@
       <div class="signal-box">
         <div class="signal-header">
           <span>A00003 / A00004 動向</span>
-          <span class="tag tag-up" id="southboundTag">追蹤中</span>
+          <span class="tag tag-up">追蹤中</span>
         </div>
-        <div class="muted" id="southboundText">
-          若淨買入 1,528 萬主要來自散戶（差額 +8.0%），建議確認北水當日是否持續淨流入以提供承接。
+        <div class="muted">
+          淨買入 1,528 萬主要來自散戶（差額 +8.0%），建議對照港股通持股比例及近 5 日變化確認承接。
         </div>
       </div>
     </div>
@@ -169,16 +191,27 @@
       <div class="signal-box">
         <div class="signal-header">
           <span>均線與關鍵價位 (6.216)</span>
-          <span class="tag tag-warn" id="trendTag">關鍵位下方</span>
+          <span class="tag tag-warn">關鍵位下方</span>
         </div>
-        <div class="muted" id="trendText">
-          現價 6.200 貼近當日加權平均價 6.216。短線留意能否放量企穩 6.216 並超越 5 日淨流入均值 (+2,211.7 萬)。
+        <div class="muted">
+          現價 6.200 貼近加權平均價 6.216。留意能否放量企穩 6.216 並超越 5 日淨流入均值 (+2,211.7 萬)。
         </div>
       </div>
     </div>
   </div>
 
-  <!-- 快速更新數據面板 -->
+  <!-- 內嵌 hk-ccass-dashboard2 -->
+  <div class="card col-12">
+    <h2>
+      <span>hk-ccass-dashboard2 即時視圖</span>
+      <span class="muted" id="dataStatus">正在連線 data/latest.json 與 data/hk_names.json...</span>
+    </h2>
+    <div class="iframe-wrap">
+      <iframe src="https://gtong814.github.io/hk-ccass-dashboard2/" title="hk-ccass-dashboard2"></iframe>
+    </div>
+  </div>
+
+  <!-- 手動更新面板 -->
   <div class="card col-12">
     <h2>手動更新截圖數據（即時重繪圖表）</h2>
     <div class="form-grid">
@@ -195,33 +228,112 @@
       <div><label>散戶買%</label><input type="number" step="0.1" id="inSB" value="40.2" /></div>
       <div><label>散戶沽%</label><input type="number" step="0.1" id="inSS" value="32.2" /></div>
     </div>
-    <button onclick="applyManualUpdate()">更新 Dashboard</button>
+    <button class="primary-btn" onclick="applyManualUpdate()">更新 Dashboard</button>
   </div>
 </div>
 
 <script>
+  const RAW_BASE = 'https://raw.githubusercontent.com/gtong814/hk-ccass-dashboard2/main/data';
   const state = {
+    code: '01177', name: '中國生物製藥',
     price: 6.200, vwap: 6.216, net: 1528, avg5: 2211.7,
     xlBuy: 2.7, xlSell: 1.9,
     lBuy: 1.8,  lSell: 8.1,
     mBuy: 8.2,  mSell: 5.0,
     sBuy: 40.2, sSell: 32.2
   };
-
+  let latestCache = null;
+  let namesCache = null;
   let donutChart, diffChart;
+
+  function normCode(c) {
+    const digits = String(c || '').replace(/\D/g, '').padStart(5, '0');
+    return digits;
+  }
+
+  function selectStock(code, name) {
+    state.code = normCode(code);
+    state.name = name || (namesCache && (namesCache[state.code] || namesCache[String(Number(state.code))])) || '';
+    document.getElementById('stockTitle').textContent = `${state.code} ${state.name}`.trim();
+    document.querySelectorAll('.ticker-pill').forEach(btn => {
+      btn.classList.toggle('active', btn.textContent.includes(state.code));
+    });
+    matchCcassData();
+  }
+
+  function loadCustomCode() {
+    const val = document.getElementById('customCode').value.trim();
+    if (val) selectStock(val, '');
+  }
+
+  function matchCcassData() {
+    const kv = document.getElementById('ccassKv');
+    const tag = document.getElementById('ccassTag');
+    const text = document.getElementById('ccassText');
+    if (!latestCache) {
+      tag.textContent = '未讀取';
+      tag.className = 'tag tag-warn';
+      kv.innerHTML = '';
+      return;
+    }
+    const rows = Array.isArray(latestCache) ? latestCache : (latestCache.rows || latestCache.data || []);
+    const shortCode = String(Number(state.code));
+    const hit = rows.find(r => {
+      const rc = normCode(r.code || r.ticker || r.symbol || r.stock_code || '');
+      return rc === state.code || String(Number(rc)) === shortCode;
+    });
+    if (!hit) {
+      tag.textContent = '不在 latest.json';
+      tag.className = 'tag tag-warn';
+      text.textContent = `已載入 latest.json（${rows.length} 筆），但未找到 ${state.code} 紀錄。`;
+      kv.innerHTML = '';
+      return;
+    }
+    tag.textContent = '已匹配';
+    tag.className = 'tag tag-up';
+    text.textContent = `已從 data/latest.json 匹配 ${state.code} 欄位：`;
+    const entries = Object.entries(hit).slice(0, 6);
+    kv.innerHTML = entries.map(([k, v]) => `
+      <div class="kv-item">
+        <div class="muted" style="font-size:0.72rem;">${k}</div>
+        <div style="font-weight:700; font-size:0.9rem; word-break:break-all;">${v ?? '-'}</div>
+      </div>
+    `).join('');
+  }
+
+  async function loadRemoteData() {
+    const statusEl = document.getElementById('dataStatus');
+    try {
+      const [namesRes, latestRes] = await Promise.allSettled([
+        fetch(`${RAW_BASE}/hk_names.json`),
+        fetch(`${RAW_BASE}/latest.json`)
+      ]);
+      if (namesRes.status === 'fulfilled' && namesRes.value.ok) {
+        namesCache = await namesRes.value.json();
+      }
+      if (latestRes.status === 'fulfilled' && latestRes.value.ok) {
+        latestCache = await latestRes.value.json();
+        statusEl.textContent = '已連線 data/latest.json & data/hk_names.json';
+      } else {
+        statusEl.textContent = '未能直接讀取 raw JSON（沿用手動數據 + 內嵌視圖）';
+      }
+    } catch {
+      statusEl.textContent = '連線回退至手動數據 + 內嵌視圖';
+    }
+    selectStock(state.code, state.name);
+  }
 
   function render() {
     const buyTotal = +(state.xlBuy + state.lBuy + state.mBuy + state.sBuy).toFixed(1);
     const sellTotal = +(state.xlSell + state.lSell + state.mSell + state.sSell).toFixed(1);
     const buyRatio = Math.round((buyTotal / (buyTotal + sellTotal)) * 100);
-    const sellRatio = 100 - buyRatio;
 
     document.getElementById('priceVal').textContent = state.price.toFixed(3);
     document.getElementById('vwapVal').textContent = state.vwap.toFixed(3);
     document.getElementById('netInflow').textContent = (state.net >= 0 ? '+' : '') + state.net.toLocaleString() + ' 萬';
     document.getElementById('netInflow').className = 'kpi-value ' + (state.net >= 0 ? 'up' : 'down');
     document.getElementById('avg5d').textContent = (state.avg5 >= 0 ? '+' : '') + state.avg5.toLocaleString() + ' 萬';
-    document.getElementById('buySellRatio').textContent = `${buyRatio} : ${sellRatio}`;
+    document.getElementById('buySellRatio').textContent = `${buyRatio} : ${100 - buyRatio}`;
 
     const vwapDiff = state.price - state.vwap;
     document.getElementById('vwapNote').innerHTML = vwapDiff >= 0
@@ -239,25 +351,16 @@
       { name: '散戶',   b: state.sBuy,  s: state.sSell }
     ];
 
-    const tbody = document.getElementById('tierTableBody');
-    tbody.innerHTML = tiers.map(t => {
+    document.getElementById('tierTableBody').innerHTML = tiers.map(t => {
       const d = +(t.b - t.s).toFixed(1);
       const cls = d > 0 ? 'up' : (d < 0 ? 'down' : 'muted');
-      const sign = d > 0 ? '+' : '';
-      return `<tr>
-        <td><strong>${t.name}</strong></td>
-        <td>${t.b.toFixed(1)}%</td>
-        <td>${t.s.toFixed(1)}%</td>
-        <td class="${cls}"><strong>${sign}${d.toFixed(1)}%</strong></td>
-      </tr>`;
+      return `<tr><td><strong>${t.name}</strong></td><td>${t.b.toFixed(1)}%</td><td>${t.s.toFixed(1)}%</td><td class="${cls}"><strong>${d > 0 ? '+' : ''}${d.toFixed(1)}%</strong></td></tr>`;
     }).join('');
 
     const lDiff = +(state.lBuy - state.lSell).toFixed(1);
     const sDiff = +(state.sBuy - state.sSell).toFixed(1);
     document.getElementById('tierSummary').textContent =
-      lDiff < -2 && sDiff > 2
-        ? '盤面特徵：散戶/中戶推升，大戶趁高派發對倒。'
-        : (lDiff > 2 ? '盤面特徵：大戶資金主動承接偏強。' : '盤面特徵：各層級資金分歧不明顯。');
+      lDiff < -2 && sDiff > 2 ? '盤面特徵：散戶/中戶推升，大戶趁高派發對倒。' : '盤面特徵：分層資金需結合 CCASS 驗證。';
 
     const donutData = [state.xlBuy, state.lBuy, state.mBuy, state.sBuy, state.sSell, state.mSell, state.lSell, state.xlSell];
     const diffData = tiers.map(t => +(t.b - t.s).toFixed(1));
@@ -273,11 +376,7 @@
           borderWidth: 1, borderColor: '#1e293b'
         }]
       },
-      options: {
-        responsive: true, maintainAspectRatio: false,
-        plugins: { legend: { position: 'bottom', labels: { color: '#cbd5e1', boxWidth: 10, font: { size: 11 } } } },
-        cutout: '62%'
-      }
+      options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'bottom', labels: { color: '#cbd5e1', boxWidth: 10, font: { size: 11 } } } }, cutout: '62%' }
     });
 
     if (diffChart) diffChart.destroy();
@@ -285,19 +384,11 @@
       type: 'bar',
       data: {
         labels: ['特大戶','大戶','中戶','散戶'],
-        datasets: [{
-          label: '買 - 沽 (%)',
-          data: diffData,
-          backgroundColor: diffData.map(v => v >= 0 ? '#10b981' : '#ef4444'),
-          borderRadius: 6
-        }]
+        datasets: [{ label: '買 - 沽 (%)', data: diffData, backgroundColor: diffData.map(v => v >= 0 ? '#10b981' : '#ef4444'), borderRadius: 6 }]
       },
       options: {
         responsive: true, maintainAspectRatio: false,
-        scales: {
-          x: { ticks: { color: '#cbd5e1' }, grid: { display: false } },
-          y: { ticks: { color: '#94a3b8' }, grid: { color: '#334155' } }
-        },
+        scales: { x: { ticks: { color: '#cbd5e1' }, grid: { display: false } }, y: { ticks: { color: '#94a3b8' }, grid: { color: '#334155' } } },
         plugins: { legend: { display: false } }
       }
     });
@@ -320,6 +411,7 @@
   }
 
   render();
+  loadRemoteData();
 </script>
 </body>
 </html>
