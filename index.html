@@ -42,10 +42,11 @@
     .kpi-label { color: var(--muted); font-size: 0.82rem; margin-bottom: 4px; }
     .kpi-value { font-size: 1.35rem; font-weight: 700; }
     .kpi-sub { font-size: 0.8rem; margin-top: 4px; }
-    h2 { font-size: 1rem; margin-bottom: 12px; display: flex; justify-content: space-between; align-items: center; gap: 8px; }
-    .section-divider { margin: 20px 0 12px; font-size: 1.05rem; font-weight: 700; color: var(--accent); display: flex; align-items: center; gap: 8px; }
+    h2 { font-size: 1rem; margin-bottom: 12px; display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .section-divider { margin: 20px 0 12px; font-size: 1.05rem; font-weight: 700; color: var(--accent); display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
     .chart-wrap { position: relative; height: 240px; }
     .chart-wrap-tall { position: relative; height: 280px; }
+    .chart-wrap-trend { position: relative; height: 300px; }
     table { width: 100%; border-collapse: collapse; font-size: 0.86rem; }
     th, td { padding: 7px 6px; border-bottom: 1px solid var(--border); text-align: right; }
     th:first-child, td:first-child { text-align: left; }
@@ -64,6 +65,8 @@
     textarea { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.8rem; min-height: 92px; resize: vertical; }
     button { background: var(--accent); color: #0f172a; border: none; padding: 8px 16px; border-radius: 8px; font-weight: 700; cursor: pointer; margin-top: 10px; }
     button:hover { opacity: 0.9; }
+    .btn-del { background: transparent; color: var(--down); border: 1px solid rgba(239, 68, 68, 0.4); padding: 2px 8px; border-radius: 6px; font-size: 0.75rem; font-weight: 600; margin-top: 0; }
+    .btn-del:hover { background: rgba(239, 68, 68, 0.15); }
     .meter { display: flex; gap: 4px; margin-top: 6px; }
     .meter span { flex: 1; height: 8px; border-radius: 4px; background: #334155; }
     .meter span.active { background: var(--up); }
@@ -177,6 +180,40 @@
       <div class="kpi-label">非 CCASS / 市場流通參考</div>
       <div class="kpi-value" id="nonCcassVal">24.10%</div>
       <div class="kpi-sub muted">CCASS 總持股：<span id="ccassTotalPct">75.90%</span></div>
+    </div>
+  </div>
+
+  <!-- CCASS 歷史趨勢折線圖 -->
+  <div class="grid">
+    <div class="card col-12">
+      <h2>
+        <span>📈 前 5 大集中度 vs 北水持股 vs 股價（歷史趨勢）</span>
+        <span class="muted" style="font-size:0.78rem;">左軸：持股佔比 (%) ｜ 右軸：股價 (HK$)</span>
+      </h2>
+      <div class="chart-wrap-trend">
+        <canvas id="ccassTrendChart"></canvas>
+      </div>
+      <div class="form-grid" style="margin-top:14px; padding-top:12px; border-top:1px solid var(--border); align-items:end;">
+        <div><label>紀錄日期</label><input type="date" id="histDate" value="2026-12-18" /></div>
+        <div><label>收市價 / 股價</label><input type="number" step="0.001" id="histPrice" value="6.200" /></div>
+        <div><label>前 5 大集中度 (%)</label><input type="number" step="0.01" id="histTop5" value="48.20" /></div>
+        <div><label>北水持股 (%)</label><input type="number" step="0.01" id="histSb" value="14.65" /></div>
+        <div><button style="width:100%; margin-top:0;" onclick="addHistoryRecord()">新增／更新該日紀錄</button></div>
+      </div>
+      <div class="table-scroll" style="margin-top:12px; max-height:190px; overflow-y:auto;">
+        <table>
+          <thead>
+            <tr>
+              <th>日期</th>
+              <th>股價 (HK$)</th>
+              <th>前 5 大集中度</th>
+              <th>北水持股</th>
+              <th>操作</th>
+            </tr>
+          </thead>
+          <tbody id="histTableBody"></tbody>
+        </table>
+      </div>
     </div>
   </div>
 
@@ -320,13 +357,125 @@ B01451,高盛(亞洲),3.25,-0.15,外資</textarea>
     ]
   };
 
-  let donutChart, diffChart, ccassChart;
+  // 歷史趨勢示範紀錄
+  let ccassHistory = [
+    { date: '2026-12-10', price: 5.950, top5: 47.60, sb: 14.20 },
+    { date: '2026-12-11', price: 6.010, top5: 47.75, sb: 14.33 },
+    { date: '2026-12-12', price: 5.980, top5: 47.80, sb: 14.40 },
+    { date: '2026-12-15', price: 6.080, top5: 47.95, sb: 14.48 },
+    { date: '2026-12-16', price: 6.060, top5: 48.05, sb: 14.55 },
+    { date: '2026-12-17', price: 6.200, top5: 48.20, sb: 14.65 }
+  ];
+
+  let donutChart, diffChart, ccassChart, ccassTrendChart;
 
   function getTypeBadge(type) {
     if (type === '北水') return `<span class="tag tag-purple">${type}</span>`;
     if (type === '外資') return `<span class="tag tag-blue">${type}</span>`;
     if (type === '中資') return `<span class="tag tag-warn">${type}</span>`;
     return `<span class="tag">${type || '其他'}</span>`;
+  }
+
+  function renderHistory() {
+    ccassHistory.sort((a, b) => a.date.localeCompare(b.date));
+
+    document.getElementById('histTableBody').innerHTML = ccassHistory.map((row, idx) => `
+      <tr>
+        <td>${row.date}</td>
+        <td>${row.price.toFixed(3)}</td>
+        <td>${row.top5.toFixed(2)}%</td>
+        <td>${row.sb.toFixed(2)}%</td>
+        <td><button class="btn-del" onclick="deleteHistoryRecord(${idx})">刪除</button></td>
+      </tr>
+    `).join('');
+
+    if (ccassTrendChart) ccassTrendChart.destroy();
+    ccassTrendChart = new Chart(document.getElementById('ccassTrendChart'), {
+      type: 'line',
+      data: {
+        labels: ccassHistory.map(r => r.date),
+        datasets: [
+          {
+            label: '前 5 大集中度 (%)',
+            data: ccassHistory.map(r => r.top5),
+            borderColor: '#38bdf8',
+            backgroundColor: 'rgba(56, 189, 248, 0.12)',
+            yAxisID: 'yPct',
+            tension: 0.25,
+            pointRadius: 4,
+            borderWidth: 2
+          },
+          {
+            label: '北水持股 (%)',
+            data: ccassHistory.map(r => r.sb),
+            borderColor: '#a78bfa',
+            backgroundColor: 'rgba(167, 139, 250, 0.12)',
+            yAxisID: 'yPct',
+            tension: 0.25,
+            pointRadius: 4,
+            borderWidth: 2
+          },
+          {
+            label: '股價 (HK$)',
+            data: ccassHistory.map(r => r.price),
+            borderColor: '#10b981',
+            backgroundColor: 'rgba(16, 185, 129, 0.12)',
+            yAxisID: 'yPrice',
+            borderDash: [5, 4],
+            tension: 0.25,
+            pointRadius: 4,
+            borderWidth: 2
+          }
+        ]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        interaction: { mode: 'index', intersect: false },
+        plugins: {
+          legend: { labels: { color: '#cbd5e1', boxWidth: 12 } }
+        },
+        scales: {
+          x: { ticks: { color: '#94a3b8' }, grid: { color: 'rgba(51, 65, 85, 0.5)' } },
+          yPct: {
+            type: 'linear',
+            position: 'left',
+            ticks: { color: '#38bdf8', callback: v => v + '%' },
+            grid: { color: '#334155' },
+            title: { display: true, text: '持股佔比 (%)', color: '#94a3b8' }
+          },
+          yPrice: {
+            type: 'linear',
+            position: 'right',
+            ticks: { color: '#10b981', callback: v => '$' + Number(v).toFixed(2) },
+            grid: { drawOnChartArea: false },
+            title: { display: true, text: '股價 (HK$)', color: '#10b981' }
+          }
+        }
+      }
+    });
+  }
+
+  function addHistoryRecord() {
+    const date = document.getElementById('histDate').value.trim();
+    const price = parseFloat(document.getElementById('histPrice').value);
+    const top5 = parseFloat(document.getElementById('histTop5').value);
+    const sb = parseFloat(document.getElementById('histSb').value);
+    if (!date || isNaN(price) || isNaN(top5) || isNaN(sb)) return;
+
+    const existingIdx = ccassHistory.findIndex(r => r.date === date);
+    if (existingIdx >= 0) {
+      ccassHistory[existingIdx] = { date, price, top5, sb };
+    } else {
+      ccassHistory.push({ date, price, top5, sb });
+    }
+    renderHistory();
+  }
+
+  function deleteHistoryRecord(idx) {
+    if (ccassHistory.length <= 1) return;
+    ccassHistory.splice(idx, 1);
+    renderHistory();
   }
 
   function render() {
@@ -506,6 +655,8 @@ B01451,高盛(亞洲),3.25,-0.15,外資</textarea>
     trendTagEl.textContent = vwapDiff >= 0 ? '企穩均價上方' : '關鍵位下方';
     document.getElementById('trendText').textContent =
       `現價 ${state.price.toFixed(3)} ${vwapDiff >= 0 ? '高於' : '低於'}當日加權平均價 ${state.vwap.toFixed(3)}。短線留意能否放量企穩並超越 5 日淨流入均值 (+${state.avg5.toLocaleString()} 萬)。`;
+
+    renderHistory();
   }
 
   function applyManualUpdate() {
