@@ -1,0 +1,325 @@
+<!DOCTYPE html>
+<html lang="zh-HK">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>港股資金流向 × 大戶指標 Dashboard</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --card: #1e293b;
+      --border: #334155;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --up: #10b981;     /* 綠升 */
+      --down: #ef4444;   /* 紅跌 */
+      --accent: #38bdf8;
+      --warn: #f59e0b;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang HK", "Microsoft JhengHei", sans-serif; }
+    body { background: var(--bg); color: var(--text); padding: 16px; line-height: 1.5; }
+    .container { max-width: 1180px; margin: 0 auto; }
+    header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 16px; padding-bottom: 12px; border-bottom: 1px solid var(--border); }
+    .title-group h1 { font-size: 1.35rem; font-weight: 700; display: flex; align-items: center; gap: 10px; }
+    .badge { font-size: 0.78rem; padding: 2px 8px; border-radius: 999px; background: #0c4a6e; color: #7dd3fc; font-weight: 600; }
+    .price-box { display: flex; align-items: baseline; gap: 10px; margin-top: 4px; }
+    .price { font-size: 1.6rem; font-weight: 800; }
+    .up { color: var(--up); }
+    .down { color: var(--down); }
+    .muted { color: var(--muted); font-size: 0.85rem; }
+    .grid { display: grid; grid-template-columns: repeat(12, 1fr); gap: 14px; margin-bottom: 14px; }
+    .card { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 16px; }
+    .col-3 { grid-column: span 3; }
+    .col-4 { grid-column: span 4; }
+    .col-6 { grid-column: span 6; }
+    .col-8 { grid-column: span 8; }
+    .col-12 { grid-column: span 12; }
+    @media (max-width: 900px) { .col-3, .col-4, .col-6, .col-8 { grid-column: span 12; } }
+    .kpi-label { color: var(--muted); font-size: 0.82rem; margin-bottom: 4px; }
+    .kpi-value { font-size: 1.35rem; font-weight: 700; }
+    .kpi-sub { font-size: 0.8rem; margin-top: 4px; }
+    h2 { font-size: 1rem; margin-bottom: 12px; display: flex; justify-content: space-between; align-items: center; }
+    .chart-wrap { position: relative; height: 240px; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.88rem; }
+    th, td { padding: 8px 6px; border-bottom: 1px solid var(--border); text-align: right; }
+    th:first-child, td:first-child { text-align: left; }
+    th { color: var(--muted); font-weight: 600; font-size: 0.8rem; }
+    .tag { display: inline-block; padding: 2px 7px; border-radius: 6px; font-size: 0.76rem; font-weight: 600; }
+    .tag-up { background: rgba(16, 185, 129, 0.16); color: var(--up); }
+    .tag-down { background: rgba(239, 68, 68, 0.16); color: var(--down); }
+    .tag-warn { background: rgba(245, 158, 11, 0.16); color: var(--warn); }
+    .signal-box { background: rgba(15, 23, 42, 0.6); border: 1px solid var(--border); border-radius: 10px; padding: 12px; margin-bottom: 10px; }
+    .signal-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; font-weight: 600; }
+    .form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(125px, 1fr)); gap: 10px; }
+    label { display: block; font-size: 0.75rem; color: var(--muted); margin-bottom: 3px; }
+    input, select { width: 100%; background: #0f172a; border: 1px solid var(--border); color: var(--text); padding: 6px 8px; border-radius: 6px; font-size: 0.85rem; }
+    button { background: var(--accent); color: #0f172a; border: none; padding: 8px 16px; border-radius: 8px; font-weight: 700; cursor: pointer; margin-top: 10px; }
+    button:hover { opacity: 0.9; }
+    .meter { display: flex; gap: 4px; margin-top: 6px; }
+    .meter span { flex: 1; height: 8px; border-radius: 4px; background: #334155; }
+    .meter span.active { background: var(--up); }
+  </style>
+</head>
+<body>
+<div class="container">
+  <header>
+    <div class="title-group">
+      <h1>
+        <span id="stockTitle">01177 中國生物製藥</span>
+        <span class="badge" id="updateDate">2026-12-18</span>
+      </h1>
+      <div class="price-box">
+        <span class="price up" id="priceVal">6.200</span>
+        <span class="up" id="priceChg">+0.140 (+2.31%)</span>
+        <span class="muted" id="indexInfo">國指 7504.51 (+31.77) ｜ H期 7515 (+13)</span>
+      </div>
+    </div>
+    <div style="text-align:right">
+      <div class="muted">利好程度（主動買沽）</div>
+      <div class="meter" style="width:160px" id="bullMeter">
+        <span class="active"></span><span></span><span></span><span></span><span></span>
+      </div>
+    </div>
+  </header>
+
+  <!-- 核心 KPI -->
+  <div class="grid">
+    <div class="card col-3">
+      <div class="kpi-label">今日淨買入</div>
+      <div class="kpi-value up" id="netInflow">+1,528 萬</div>
+      <div class="kpi-sub muted" id="netDiff">比上日：+42.42 萬</div>
+    </div>
+    <div class="card col-3">
+      <div class="kpi-label">5 天平均淨買入</div>
+      <div class="kpi-value" id="avg5d">+2,211.7 萬</div>
+      <div class="kpi-sub" id="avg5dNote"><span class="tag tag-warn">低於 5 日均值</span></div>
+    </div>
+    <div class="card col-3">
+      <div class="kpi-label">加權平均價 (VWAP 參考)</div>
+      <div class="kpi-value" id="vwapVal">6.216</div>
+      <div class="kpi-sub" id="vwapNote"><span class="tag tag-down">現價低於均價 -0.016</span></div>
+    </div>
+    <div class="card col-3">
+      <div class="kpi-label">主動買沽比率</div>
+      <div class="kpi-value" id="buySellRatio">53 : 47</div>
+      <div class="kpi-sub" id="structureTag"><span class="tag tag-warn">散戶推升／大戶對倒</span></div>
+    </div>
+  </div>
+
+  <!-- 圖表與分層資金表 -->
+  <div class="grid">
+    <div class="card col-4">
+      <h2>分層主動買沽佔比</h2>
+      <div class="chart-wrap">
+        <canvas id="donutChart"></canvas>
+      </div>
+    </div>
+    <div class="card col-4">
+      <h2>各層級買賣差額 (買 - 沽 %)</h2>
+      <div class="chart-wrap">
+        <canvas id="diffChart"></canvas>
+      </div>
+    </div>
+    <div class="card col-4">
+      <h2>分層資金明細</h2>
+      <table>
+        <thead>
+          <tr>
+            <th>層級</th>
+            <th>買入</th>
+            <th>沽出</th>
+            <th>差額</th>
+          </tr>
+        </thead>
+        <tbody id="tierTableBody"></tbody>
+      </table>
+      <div class="muted" style="margin-top:10px; font-size:0.8rem;" id="tierSummary"></div>
+    </div>
+  </div>
+
+  <!-- 三維度交叉確認 -->
+  <div class="grid">
+    <div class="card col-4">
+      <h2>1. CCASS 持倉集中度</h2>
+      <div class="signal-box">
+        <div class="signal-header">
+          <span>前 5 / 前 10 經紀集中度</span>
+          <span class="tag tag-warn" id="ccassTag">待對照</span>
+        </div>
+        <div class="muted" id="ccassText">
+          今日盤口顯示「大戶」主動沽出 8.1% 高於買入 1.8%（差額 -6.3%）。需檢查外資／主要券商近 5 日是否同步減倉，或僅屬單日換手。
+        </div>
+      </div>
+    </div>
+    <div class="card col-4">
+      <h2>2. 北水（港股通）流向</h2>
+      <div class="signal-box">
+        <div class="signal-header">
+          <span>A00003 / A00004 動向</span>
+          <span class="tag tag-up" id="southboundTag">追蹤中</span>
+        </div>
+        <div class="muted" id="southboundText">
+          若淨買入 1,528 萬主要來自散戶（差額 +8.0%），建議確認北水當日是否持續淨流入以提供承接。
+        </div>
+      </div>
+    </div>
+    <div class="card col-4">
+      <h2>3. 日線／週線趨勢結構</h2>
+      <div class="signal-box">
+        <div class="signal-header">
+          <span>均線與關鍵價位 (6.216)</span>
+          <span class="tag tag-warn" id="trendTag">關鍵位下方</span>
+        </div>
+        <div class="muted" id="trendText">
+          現價 6.200 貼近當日加權平均價 6.216。短線留意能否放量企穩 6.216 並超越 5 日淨流入均值 (+2,211.7 萬)。
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 快速更新數據面板 -->
+  <div class="card col-12">
+    <h2>手動更新截圖數據（即時重繪圖表）</h2>
+    <div class="form-grid">
+      <div><label>股價</label><input type="number" step="0.001" id="inPrice" value="6.200" /></div>
+      <div><label>加權均價</label><input type="number" step="0.001" id="inVwap" value="6.216" /></div>
+      <div><label>淨買入(萬)</label><input type="number" step="1" id="inNet" value="1528" /></div>
+      <div><label>5日均(萬)</label><input type="number" step="0.1" id="inAvg5" value="2211.7" /></div>
+      <div><label>特大戶買%</label><input type="number" step="0.1" id="inXLB" value="2.7" /></div>
+      <div><label>特大戶沽%</label><input type="number" step="0.1" id="inXLS" value="1.9" /></div>
+      <div><label>大戶買%</label><input type="number" step="0.1" id="inLB" value="1.8" /></div>
+      <div><label>大戶沽%</label><input type="number" step="0.1" id="inLS" value="8.1" /></div>
+      <div><label>中戶買%</label><input type="number" step="0.1" id="inMB" value="8.2" /></div>
+      <div><label>中戶沽%</label><input type="number" step="0.1" id="inMS" value="5.0" /></div>
+      <div><label>散戶買%</label><input type="number" step="0.1" id="inSB" value="40.2" /></div>
+      <div><label>散戶沽%</label><input type="number" step="0.1" id="inSS" value="32.2" /></div>
+    </div>
+    <button onclick="applyManualUpdate()">更新 Dashboard</button>
+  </div>
+</div>
+
+<script>
+  const state = {
+    price: 6.200, vwap: 6.216, net: 1528, avg5: 2211.7,
+    xlBuy: 2.7, xlSell: 1.9,
+    lBuy: 1.8,  lSell: 8.1,
+    mBuy: 8.2,  mSell: 5.0,
+    sBuy: 40.2, sSell: 32.2
+  };
+
+  let donutChart, diffChart;
+
+  function render() {
+    const buyTotal = +(state.xlBuy + state.lBuy + state.mBuy + state.sBuy).toFixed(1);
+    const sellTotal = +(state.xlSell + state.lSell + state.mSell + state.sSell).toFixed(1);
+    const buyRatio = Math.round((buyTotal / (buyTotal + sellTotal)) * 100);
+    const sellRatio = 100 - buyRatio;
+
+    document.getElementById('priceVal').textContent = state.price.toFixed(3);
+    document.getElementById('vwapVal').textContent = state.vwap.toFixed(3);
+    document.getElementById('netInflow').textContent = (state.net >= 0 ? '+' : '') + state.net.toLocaleString() + ' 萬';
+    document.getElementById('netInflow').className = 'kpi-value ' + (state.net >= 0 ? 'up' : 'down');
+    document.getElementById('avg5d').textContent = (state.avg5 >= 0 ? '+' : '') + state.avg5.toLocaleString() + ' 萬';
+    document.getElementById('buySellRatio').textContent = `${buyRatio} : ${sellRatio}`;
+
+    const vwapDiff = state.price - state.vwap;
+    document.getElementById('vwapNote').innerHTML = vwapDiff >= 0
+      ? `<span class="tag tag-up">現價高於均價 +${vwapDiff.toFixed(3)}</span>`
+      : `<span class="tag tag-down">現價低於均價 ${vwapDiff.toFixed(3)}</span>`;
+
+    document.getElementById('avg5dNote').innerHTML = state.net >= state.avg5
+      ? `<span class="tag tag-up">高於 5 日均值</span>`
+      : `<span class="tag tag-warn">低於 5 日均值</span>`;
+
+    const tiers = [
+      { name: '特大戶', b: state.xlBuy, s: state.xlSell },
+      { name: '大戶',   b: state.lBuy,  s: state.lSell },
+      { name: '中戶',   b: state.mBuy,  s: state.mSell },
+      { name: '散戶',   b: state.sBuy,  s: state.sSell }
+    ];
+
+    const tbody = document.getElementById('tierTableBody');
+    tbody.innerHTML = tiers.map(t => {
+      const d = +(t.b - t.s).toFixed(1);
+      const cls = d > 0 ? 'up' : (d < 0 ? 'down' : 'muted');
+      const sign = d > 0 ? '+' : '';
+      return `<tr>
+        <td><strong>${t.name}</strong></td>
+        <td>${t.b.toFixed(1)}%</td>
+        <td>${t.s.toFixed(1)}%</td>
+        <td class="${cls}"><strong>${sign}${d.toFixed(1)}%</strong></td>
+      </tr>`;
+    }).join('');
+
+    const lDiff = +(state.lBuy - state.lSell).toFixed(1);
+    const sDiff = +(state.sBuy - state.sSell).toFixed(1);
+    document.getElementById('tierSummary').textContent =
+      lDiff < -2 && sDiff > 2
+        ? '盤面特徵：散戶/中戶推升，大戶趁高派發對倒。'
+        : (lDiff > 2 ? '盤面特徵：大戶資金主動承接偏強。' : '盤面特徵：各層級資金分歧不明顯。');
+
+    const donutData = [state.xlBuy, state.lBuy, state.mBuy, state.sBuy, state.sSell, state.mSell, state.lSell, state.xlSell];
+    const diffData = tiers.map(t => +(t.b - t.s).toFixed(1));
+
+    if (donutChart) donutChart.destroy();
+    donutChart = new Chart(document.getElementById('donutChart'), {
+      type: 'doughnut',
+      data: {
+        labels: ['特大戶買','大戶買','中戶買','散戶買','散戶沽','中戶沽','大戶沽','特大戶沽'],
+        datasets: [{
+          data: donutData,
+          backgroundColor: ['#047857','#10b981','#34d399','#a7f3d0','#fecaca','#f87171','#ef4444','#991b1b'],
+          borderWidth: 1, borderColor: '#1e293b'
+        }]
+      },
+      options: {
+        responsive: true, maintainAspectRatio: false,
+        plugins: { legend: { position: 'bottom', labels: { color: '#cbd5e1', boxWidth: 10, font: { size: 11 } } } },
+        cutout: '62%'
+      }
+    });
+
+    if (diffChart) diffChart.destroy();
+    diffChart = new Chart(document.getElementById('diffChart'), {
+      type: 'bar',
+      data: {
+        labels: ['特大戶','大戶','中戶','散戶'],
+        datasets: [{
+          label: '買 - 沽 (%)',
+          data: diffData,
+          backgroundColor: diffData.map(v => v >= 0 ? '#10b981' : '#ef4444'),
+          borderRadius: 6
+        }]
+      },
+      options: {
+        responsive: true, maintainAspectRatio: false,
+        scales: {
+          x: { ticks: { color: '#cbd5e1' }, grid: { display: false } },
+          y: { ticks: { color: '#94a3b8' }, grid: { color: '#334155' } }
+        },
+        plugins: { legend: { display: false } }
+      }
+    });
+  }
+
+  function applyManualUpdate() {
+    state.price = parseFloat(document.getElementById('inPrice').value) || 0;
+    state.vwap  = parseFloat(document.getElementById('inVwap').value)  || 0;
+    state.net   = parseFloat(document.getElementById('inNet').value)   || 0;
+    state.avg5  = parseFloat(document.getElementById('inAvg5').value)  || 0;
+    state.xlBuy = parseFloat(document.getElementById('inXLB').value)   || 0;
+    state.xlSell= parseFloat(document.getElementById('inXLS').value)   || 0;
+    state.lBuy  = parseFloat(document.getElementById('inLB').value)    || 0;
+    state.lSell = parseFloat(document.getElementById('inLS').value)    || 0;
+    state.mBuy  = parseFloat(document.getElementById('inMB').value)    || 0;
+    state.mSell = parseFloat(document.getElementById('inMS').value)    || 0;
+    state.sBuy  = parseFloat(document.getElementById('inSB').value)    || 0;
+    state.sSell = parseFloat(document.getElementById('inSS').value)    || 0;
+    render();
+  }
+
+  render();
+</script>
+</body>
+</html>
