@@ -106,13 +106,13 @@
   <header>
     <div class="title-group">
       <h1>
-        <span id="stockTitle">01177 中國生物製藥</span>
+        <span id="stockTitle">06693 赤峰黃金</span>
         <span class="badge" id="updateDate">2026-12-18</span>
         <span class="badge-save" id="saveStatus">已自動保存至瀏覽器</span>
       </h1>
       <div class="price-box">
-        <span class="price up" id="priceVal">6.200</span>
-        <span class="up" id="priceChg">+0.140 (+2.31%)</span>
+        <span class="price muted" id="priceVal">0.000</span>
+        <span class="muted" id="priceChg">待同步</span>
         <span class="muted" id="indexInfo">國指 7504.51 (+31.77) ｜ H期 7515 (+13)</span>
       </div>
     </div>
@@ -222,25 +222,25 @@
   <div class="grid">
     <div class="card col-3">
       <div class="kpi-label">前 5 大券商集中度</div>
-      <div class="kpi-value" id="ccassTop5Val">48.20%</div>
-      <div class="progress-bg"><div class="progress-fill" id="ccassTop5Bar" style="width:48.2%"></div></div>
-      <div class="kpi-sub muted" id="ccassTop5Chg">5日變動：+0.45%</div>
+      <div class="kpi-value" id="ccassTop5Val">22.13%</div>
+      <div class="progress-bg"><div class="progress-fill" id="ccassTop5Bar" style="width:22.13%"></div></div>
+      <div class="kpi-sub muted" id="ccassTop5Chg">5日變動：+1.02%</div>
     </div>
     <div class="card col-3">
       <div class="kpi-label">前 10 大券商集中度</div>
-      <div class="kpi-value" id="ccassTop10Val">63.80%</div>
-      <div class="progress-bg"><div class="progress-fill" id="ccassTop10Bar" style="width:63.8%; background: var(--purple);"></div></div>
-      <div class="kpi-sub muted" id="ccassTop10Chg">5日變動：+0.20%</div>
+      <div class="kpi-value" id="ccassTop10Val">79.79%</div>
+      <div class="progress-bg"><div class="progress-fill" id="ccassTop10Bar" style="width:79.79%; background: var(--purple);"></div></div>
+      <div class="kpi-sub muted" id="ccassTop10Chg">5日變動：+1.13%</div>
     </div>
     <div class="card col-3">
       <div class="kpi-label">北水合計持股 (A00003+A00004)</div>
-      <div class="kpi-value" id="sbTotalVal">14.65%</div>
-      <div class="kpi-sub" id="sbChgTag"><span class="tag tag-up">5日 +0.32% 增持</span></div>
+      <div class="kpi-value" id="sbTotalVal">8.16%</div>
+      <div class="kpi-sub" id="sbChgTag"><span class="tag tag-up">變動 +0.45% 增持</span></div>
     </div>
     <div class="card col-3">
       <div class="kpi-label">非 CCASS / 市場流通參考</div>
-      <div class="kpi-value" id="nonCcassVal">24.10%</div>
-      <div class="kpi-sub muted">CCASS 總持股：<span id="ccassTotalPct">75.90%</span></div>
+      <div class="kpi-value" id="nonCcassVal">20.21%</div>
+      <div class="kpi-sub muted">CCASS 總持股：<span id="ccassTotalPct">79.79%</span></div>
     </div>
   </div>
 
@@ -255,15 +255,15 @@
       </div>
       <div class="form-grid" style="margin-top:14px; padding-top:12px; border-top:1px solid var(--border); align-items:end;">
         <div><label>紀錄日期</label><input type="date" id="histDate" value="2026-12-18" /></div>
-        <div><label>收市價 / 股價</label><input type="number" step="0.001" id="histPrice" value="6.200" /></div>
-        <div><label>前 5 大集中度 (%)</label><input type="number" step="0.01" id="histTop5" value="48.20" /></div>
-        <div><label>北水持股 (%)</label><input type="number" step="0.01" id="histSb" value="14.65" /></div>
+        <div><label>收市價 / 股價</label><input type="number" step="0.001" id="histPrice" value="0.000" /></div>
+        <div><label>前 5 大集中度 (%)</label><input type="number" step="0.01" id="histTop5" value="22.13" /></div>
+        <div><label>北水持股 (%)</label><input type="number" step="0.01" id="histSb" value="8.16" /></div>
         <div><button style="width:100%; margin-top:0;" onclick="addHistoryRecord()">新增／更新該日紀錄</button></div>
       </div>
       <div class="action-row">
         <button class="btn-ghost" onclick="resetCurrentStock()">還原此股票預設</button>
         <button class="btn-ghost" onclick="resetAllStocks()">清除全部本地快取</button>
-        <span class="muted" id="histCountText">共 6 筆紀錄</span>
+        <span class="muted" id="histCountText">共 1 筆紀錄</span>
       </div>
       <div class="table-scroll" style="margin-top:12px; max-height:190px; overflow-y:auto;">
         <table>
@@ -285,7 +285,7 @@
   <div class="grid">
     <div class="card col-5">
       <h2>
-        <span>主要券商 5 日持股變動 (%)</span>
+        <span>主要券商持股變動 (%)</span>
         <span class="muted" style="font-size:0.75rem;">綠增 / 紅減</span>
       </h2>
       <div class="chart-wrap-tall">
@@ -304,7 +304,7 @@
               <th>參與者代號 / 名稱</th>
               <th>類型</th>
               <th>持股 %</th>
-              <th>5日變動 %</th>
+              <th>變動 %</th>
             </tr>
           </thead>
           <tbody id="ccassTableBody"></tbody>
@@ -374,12 +374,12 @@
       <div class="form-grid" style="margin-bottom:10px;">
         <div><label>CCASS 參考日期</label><input type="text" id="inCcassDate" /></div>
         <div><label>前 5 集中度 (%)</label><input type="number" step="0.01" id="inTop5" /></div>
-        <div><label>前 5 5日變動 (%)</label><input type="number" step="0.01" id="inTop5Chg" /></div>
+        <div><label>前 5 變動 (%)</label><input type="number" step="0.01" id="inTop5Chg" /></div>
         <div><label>前 10 集中度 (%)</label><input type="number" step="0.01" id="inTop10" /></div>
-        <div><label>前 10 5日變動 (%)</label><input type="number" step="0.01" id="inTop10Chg" /></div>
+        <div><label>前 10 變動 (%)</label><input type="number" step="0.01" id="inTop10Chg" /></div>
         <div><label>CCASS 總持股 (%)</label><input type="number" step="0.01" id="inCcassTotal" /></div>
       </div>
-      <label>主要券商明細（每行格式：代號,名稱,持股%,5日變動%,類型[外資/北水/中資/本地]）</label>
+      <label>主要券商明細（每行格式：代號,名稱,持股%,變動%,類型[外資/北水/中資/本地]）</label>
       <textarea id="inCcassCsv"></textarea>
       <button onclick="applyCcassUpdate()">更新 CCASS</button>
     </div>
@@ -387,7 +387,7 @@
 </div>
 
 <script>
-  const STORAGE_KEY = 'hk_stock_dashboard_multi_v3';
+  const STORAGE_KEY = 'hk_stock_dashboard_multi_v4';
   const QUOTES_JSON_URL = './data/quotes.json';
 
   function makeBlankStock(code, name) {
@@ -450,10 +450,36 @@
     '00700': makeBlankStock('00700', '騰訊控股'),
     '09988': makeBlankStock('09988', '阿里巴巴-W'),
     '00697': makeBlankStock('00697', '首程控股'),
-    '06693': makeBlankStock('06693', '赤峰黃金')
+    '06693': {
+      code: '06693',
+      name: '赤峰黃金',
+      priceChgText: '待同步',
+      state: {
+        price: 0.000, vwap: 0.000, net: 0, avg5: 0.0,
+        xlBuy: 0.0, xlSell: 0.0, lBuy: 0.0, lSell: 0.0,
+        mBuy: 0.0, mSell: 0.0, sBuy: 50.0, sSell: 50.0
+      },
+      ccassState: {
+        date: '2026-12-17', isSample: false,
+        top5: 22.13, top5Chg: 1.02, top10: 79.79, top10Chg: 1.13, totalPct: 79.79,
+        brokers: [
+          { code: 'A00003', name: '中國證券登記結算有限責任公司', pct: 8.16, chg: 0.45, type: '北水' },
+          { code: 'C00019', name: '香港上海滙豐銀行有限公司', pct: 12.04, chg: 0.42, type: '外資' },
+          { code: 'B01224', name: 'MLFE LTD', pct: 1.38, chg: 0.15, type: '外資' },
+          { code: 'C00040', name: '中國工商銀行(亞洲)有限公司', pct: 0.10, chg: 0.10, type: '外資' },
+          { code: 'C00039', name: '渣打銀行(香港)有限公司', pct: 0.45, chg: 0.09, type: '外資' },
+          { code: 'B01654', name: '中國國際金融香港證券有限公司', pct: 56.96, chg: 0.05, type: '中資' },
+          { code: 'C00113', name: 'ABN AMRO Clearing Bank N.V.', pct: 0.05, chg: 0.04, type: '外資' },
+          { code: 'B01451', name: '高盛(亞洲)證券有限公司', pct: 0.65, chg: 0.02, type: '外資' }
+        ]
+      },
+      ccassHistory: [
+        { date: '2026-12-17', price: 0.000, top5: 22.13, sb: 8.16 }
+      ]
+    }
   };
 
-  let currentCode = '01177';
+  let currentCode = '06693';
   let stocksMap = structuredClone(DEFAULT_STOCKS);
   let compareSort = { key: null, dir: -1 };
   let donutChart, diffChart, ccassChart, ccassTrendChart;
@@ -464,6 +490,7 @@
       if (!raw) {
         localStorage.removeItem('hk_stock_dashboard_multi_v1');
         localStorage.removeItem('hk_stock_dashboard_multi_v2');
+        localStorage.removeItem('hk_stock_dashboard_multi_v3');
         return;
       }
       const parsed = JSON.parse(raw);
@@ -718,8 +745,9 @@
     localStorage.removeItem(STORAGE_KEY);
     localStorage.removeItem('hk_stock_dashboard_multi_v1');
     localStorage.removeItem('hk_stock_dashboard_multi_v2');
+    localStorage.removeItem('hk_stock_dashboard_multi_v3');
     stocksMap = structuredClone(DEFAULT_STOCKS);
-    currentCode = '01177';
+    currentCode = '06693';
     compareSort = { key: null, dir: -1 };
     syncInputsFromStock();
     document.getElementById('saveStatus').textContent = '已還原預設';
@@ -924,11 +952,11 @@
 
     document.getElementById('ccassTop5Val').textContent = `${ccassState.top5.toFixed(2)}%`;
     document.getElementById('ccassTop5Bar').style.width = `${Math.min(100, Math.max(0, ccassState.top5))}%`;
-    document.getElementById('ccassTop5Chg').textContent = `5日變動：${ccassState.top5Chg >= 0 ? '+' : ''}${ccassState.top5Chg.toFixed(2)}%`;
+    document.getElementById('ccassTop5Chg').textContent = `變動：${ccassState.top5Chg >= 0 ? '+' : ''}${ccassState.top5Chg.toFixed(2)}%`;
 
     document.getElementById('ccassTop10Val').textContent = `${ccassState.top10.toFixed(2)}%`;
     document.getElementById('ccassTop10Bar').style.width = `${Math.min(100, Math.max(0, ccassState.top10))}%`;
-    document.getElementById('ccassTop10Chg').textContent = `5日變動：${ccassState.top10Chg >= 0 ? '+' : ''}${ccassState.top10Chg.toFixed(2)}%`;
+    document.getElementById('ccassTop10Chg').textContent = `變動：${ccassState.top10Chg >= 0 ? '+' : ''}${ccassState.top10Chg.toFixed(2)}%`;
 
     const nonCcass = Math.max(0, +(100 - ccassState.totalPct).toFixed(2));
     document.getElementById('ccassTotalPct').textContent = `${ccassState.totalPct.toFixed(2)}%`;
@@ -936,8 +964,8 @@
 
     document.getElementById('sbTotalVal').textContent = `${m.sbPct.toFixed(2)}%`;
     document.getElementById('sbChgTag').innerHTML = m.sbChg >= 0
-      ? `<span class="tag tag-up">5日 +${m.sbChg.toFixed(2)}% 增持</span>`
-      : `<span class="tag tag-down">5日 ${m.sbChg.toFixed(2)}% 減持</span>`;
+      ? `<span class="tag tag-up">變動 +${m.sbChg.toFixed(2)}% 增持</span>`
+      : `<span class="tag tag-down">變動 ${m.sbChg.toFixed(2)}% 減持</span>`;
 
     document.getElementById('ccassTableBody').innerHTML = ccassState.brokers.map(b => {
       const cls = b.chg > 0 ? 'up' : (b.chg < 0 ? 'down' : 'muted');
@@ -956,7 +984,7 @@
       data: {
         labels: ccassState.brokers.map(b => `${b.code} ${b.name.slice(0, 6)}`),
         datasets: [{
-          label: '5日變動 (%)',
+          label: '變動 (%)',
           data: ccassState.brokers.map(b => b.chg),
           backgroundColor: ccassState.brokers.map(b => b.chg >= 0 ? '#10b981' : '#ef4444'),
           borderRadius: 4
@@ -977,13 +1005,13 @@
     else if (ccassState.top5Chg < -0.2) { ccassTagEl.className = 'tag tag-down'; ccassTagEl.textContent = '集中度下降'; }
     else { ccassTagEl.className = 'tag tag-warn'; ccassTagEl.textContent = '變動平穩'; }
     document.getElementById('ccassText').textContent =
-      `前 5 大券商佔比 ${ccassState.top5.toFixed(2)}%（5日 ${ccassState.top5Chg >= 0 ? '+' : ''}${ccassState.top5Chg.toFixed(2)}%）。今日大戶主動差額為 ${m.lDiff >= 0 ? '+' : ''}${m.lDiff.toFixed(1)}%，宜觀察兩日後交收變化。`;
+      `前 5 大券商佔比 ${ccassState.top5.toFixed(2)}%（變動 ${ccassState.top5Chg >= 0 ? '+' : ''}${ccassState.top5Chg.toFixed(2)}%）。今日大戶主動差額為 ${m.lDiff >= 0 ? '+' : ''}${m.lDiff.toFixed(1)}%，宜觀察兩日後交收變化。`;
 
     const sbTagEl = document.getElementById('southboundTag');
     sbTagEl.className = m.sbChg >= 0 ? 'tag tag-up' : 'tag tag-down';
     sbTagEl.textContent = m.sbChg >= 0 ? '北水淨流入' : '北水淨流出';
     document.getElementById('southboundText').textContent =
-      `滬深港股通合計持股 ${m.sbPct.toFixed(2)}%（5日 ${m.sbChg >= 0 ? '+' : ''}${m.sbChg.toFixed(2)}%）。${m.sbChg >= 0 ? '北水提供一定中線承接。' : '短線缺乏北水托底，留意散戶接貨風險。'}`;
+      `滬深港股通合計持股 ${m.sbPct.toFixed(2)}%（變動 ${m.sbChg >= 0 ? '+' : ''}${m.sbChg.toFixed(2)}%）。${m.sbChg >= 0 ? '北水提供一定中線承接。' : '短線缺乏北水托底，留意散戶接貨風險。'}`;
 
     const trendTagEl = document.getElementById('trendTag');
     trendTagEl.className = m.vwapDiff >= 0 ? 'tag tag-up' : 'tag tag-warn';
