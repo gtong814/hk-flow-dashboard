@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>港股資金流向 × 大戶指標 × CCASS Dashboard</title>
+  <title>港股資金流向 × 大戶指標 × CCASS 多股 Dashboard</title>
   <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
   <style>
     :root {
@@ -21,7 +21,7 @@
     * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang HK", "Microsoft JhengHei", sans-serif; }
     body { background: var(--bg); color: var(--text); padding: 16px; line-height: 1.5; }
     .container { max-width: 1180px; margin: 0 auto; }
-    header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 16px; padding-bottom: 12px; border-bottom: 1px solid var(--border); }
+    header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 12px; padding-bottom: 12px; border-bottom: 1px solid var(--border); }
     .title-group h1 { font-size: 1.35rem; font-weight: 700; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
     .badge { font-size: 0.78rem; padding: 2px 8px; border-radius: 999px; background: #0c4a6e; color: #7dd3fc; font-weight: 600; }
     .badge-save { font-size: 0.75rem; padding: 2px 8px; border-radius: 999px; background: rgba(16, 185, 129, 0.16); color: var(--up); font-weight: 600; }
@@ -30,6 +30,18 @@
     .up { color: var(--up); }
     .down { color: var(--down); }
     .muted { color: var(--muted); font-size: 0.85rem; }
+
+    /* 多股切換列 */
+    .stock-bar { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 10px 14px; margin-bottom: 14px; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px; }
+    .stock-tabs { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    .stock-tab { background: #0f172a; color: var(--text); border: 1px solid var(--border); padding: 6px 12px; border-radius: 8px; font-size: 0.85rem; font-weight: 600; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; }
+    .stock-tab.active { background: var(--accent); color: #0f172a; border-color: var(--accent); }
+    .stock-tab .del-stock { font-size: 0.75rem; opacity: 0.75; padding: 0 2px; }
+    .stock-tab .del-stock:hover { opacity: 1; color: var(--down); }
+    .add-stock-form { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+    .add-stock-form input { width: 115px; padding: 6px 8px; font-size: 0.82rem; }
+    .add-stock-form button { margin-top: 0; padding: 6px 12px; font-size: 0.82rem; }
+
     .grid { display: grid; grid-template-columns: repeat(12, 1fr); gap: 14px; margin-bottom: 14px; }
     .card { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 16px; }
     .col-3 { grid-column: span 3; }
@@ -102,6 +114,16 @@
       </div>
     </div>
   </header>
+
+  <!-- 多股切換列 -->
+  <div class="stock-bar">
+    <div class="stock-tabs" id="stockTabs"></div>
+    <div class="add-stock-form">
+      <input type="text" id="newStockCode" placeholder="代號 如 00941" maxlength="8" />
+      <input type="text" id="newStockName" placeholder="名稱 如 中移動" />
+      <button onclick="addStock()">+ 新增股票</button>
+    </div>
+  </div>
 
   <!-- 核心 KPI -->
   <div class="grid">
@@ -207,7 +229,8 @@
         <div><button style="width:100%; margin-top:0;" onclick="addHistoryRecord()">新增／更新該日紀錄</button></div>
       </div>
       <div class="action-row">
-        <button class="btn-ghost" onclick="resetAllDefaults()">還原預設數據（清除本地快取）</button>
+        <button class="btn-ghost" onclick="resetCurrentStock()">還原此股票預設</button>
+        <button class="btn-ghost" onclick="resetAllStocks()">清除全部本地快取</button>
         <span class="muted" id="histCountText">共 6 筆紀錄</span>
       </div>
       <div class="table-scroll" style="margin-top:12px; max-height:190px; overflow-y:auto;">
@@ -298,111 +321,161 @@
   <!-- 快速更新數據面板 -->
   <div class="grid">
     <div class="card col-12">
-      <h2>手動更新截圖數據（即時重繪圖表並保存）</h2>
+      <h2>手動更新截圖數據（即時重繪圖表並保存至目前股票）</h2>
       <div class="form-grid">
-        <div><label>股價</label><input type="number" step="0.001" id="inPrice" value="6.200" /></div>
-        <div><label>加權均價</label><input type="number" step="0.001" id="inVwap" value="6.216" /></div>
-        <div><label>淨買入(萬)</label><input type="number" step="1" id="inNet" value="1528" /></div>
-        <div><label>5日均(萬)</label><input type="number" step="0.1" id="inAvg5" value="2211.7" /></div>
-        <div><label>特大戶買%</label><input type="number" step="0.1" id="inXLB" value="2.7" /></div>
-        <div><label>特大戶沽%</label><input type="number" step="0.1" id="inXLS" value="1.9" /></div>
-        <div><label>大戶買%</label><input type="number" step="0.1" id="inLB" value="1.8" /></div>
-        <div><label>大戶沽%</label><input type="number" step="0.1" id="inLS" value="8.1" /></div>
-        <div><label>中戶買%</label><input type="number" step="0.1" id="inMB" value="8.2" /></div>
-        <div><label>中戶沽%</label><input type="number" step="0.1" id="inMS" value="5.0" /></div>
-        <div><label>散戶買%</label><input type="number" step="0.1" id="inSB" value="40.2" /></div>
-        <div><label>散戶沽%</label><input type="number" step="0.1" id="inSS" value="32.2" /></div>
+        <div><label>股價</label><input type="number" step="0.001" id="inPrice" /></div>
+        <div><label>加權均價</label><input type="number" step="0.001" id="inVwap" /></div>
+        <div><label>淨買入(萬)</label><input type="number" step="1" id="inNet" /></div>
+        <div><label>5日均(萬)</label><input type="number" step="0.1" id="inAvg5" /></div>
+        <div><label>特大戶買%</label><input type="number" step="0.1" id="inXLB" /></div>
+        <div><label>特大戶沽%</label><input type="number" step="0.1" id="inXLS" /></div>
+        <div><label>大戶買%</label><input type="number" step="0.1" id="inLB" /></div>
+        <div><label>大戶沽%</label><input type="number" step="0.1" id="inLS" /></div>
+        <div><label>中戶買%</label><input type="number" step="0.1" id="inMB" /></div>
+        <div><label>中戶沽%</label><input type="number" step="0.1" id="inMS" /></div>
+        <div><label>散戶買%</label><input type="number" step="0.1" id="inSB" /></div>
+        <div><label>散戶沽%</label><input type="number" step="0.1" id="inSS" /></div>
       </div>
       <button onclick="applyManualUpdate()">更新資金流 Dashboard</button>
     </div>
 
     <div class="card col-12">
-      <h2>手動更新 CCASS 數據（支援 CSV 貼上並保存）</h2>
+      <h2>手動更新 CCASS 數據（支援 CSV 貼上並保存至目前股票）</h2>
       <div class="form-grid" style="margin-bottom:10px;">
-        <div><label>CCASS 參考日期</label><input type="text" id="inCcassDate" value="2026-12-17" /></div>
-        <div><label>前 5 集中度 (%)</label><input type="number" step="0.01" id="inTop5" value="48.20" /></div>
-        <div><label>前 5 5日變動 (%)</label><input type="number" step="0.01" id="inTop5Chg" value="0.45" /></div>
-        <div><label>前 10 集中度 (%)</label><input type="number" step="0.01" id="inTop10" value="63.80" /></div>
-        <div><label>前 10 5日變動 (%)</label><input type="number" step="0.01" id="inTop10Chg" value="0.20" /></div>
-        <div><label>CCASS 總持股 (%)</label><input type="number" step="0.01" id="inCcassTotal" value="75.90" /></div>
+        <div><label>CCASS 參考日期</label><input type="text" id="inCcassDate" /></div>
+        <div><label>前 5 集中度 (%)</label><input type="number" step="0.01" id="inTop5" /></div>
+        <div><label>前 5 5日變動 (%)</label><input type="number" step="0.01" id="inTop5Chg" /></div>
+        <div><label>前 10 集中度 (%)</label><input type="number" step="0.01" id="inTop10" /></div>
+        <div><label>前 10 5日變動 (%)</label><input type="number" step="0.01" id="inTop10Chg" /></div>
+        <div><label>CCASS 總持股 (%)</label><input type="number" step="0.01" id="inCcassTotal" /></div>
       </div>
       <label>主要券商明細（每行格式：代號,名稱,持股%,5日變動%,類型[外資/北水/中資/本地]）</label>
-      <textarea id="inCcassCsv">C00019,香港上海滙豐銀行,12.40,0.35,外資
-A00003,中國證券登記結算(滬),9.85,0.24,北水
-C00010,花旗銀行,8.62,-0.18,外資
-B01111,摩根大通,6.15,-0.42,外資
-A00004,中國證券登記結算(深),4.80,0.08,北水
-C00039,渣打銀行(香港),4.10,0.12,外資
-B01451,高盛(亞洲),3.25,-0.15,外資</textarea>
+      <textarea id="inCcassCsv"></textarea>
       <button onclick="applyCcassUpdate()">更新 CCASS</button>
     </div>
   </div>
 </div>
 
 <script>
-  const STORAGE_KEY = 'hk_stock_dashboard_v1';
+  const STORAGE_KEY = 'hk_stock_dashboard_multi_v1';
 
-  const DEFAULT_STATE = {
-    price: 6.200, vwap: 6.216, net: 1528, avg5: 2211.7,
-    xlBuy: 2.7, xlSell: 1.9,
-    lBuy: 1.8,  lSell: 8.1,
-    mBuy: 8.2,  mSell: 5.0,
-    sBuy: 40.2, sSell: 32.2
+  const DEFAULT_STOCKS = {
+    '01177': {
+      code: '01177',
+      name: '中國生物製藥',
+      priceChgText: '+0.140 (+2.31%)',
+      state: {
+        price: 6.200, vwap: 6.216, net: 1528, avg5: 2211.7,
+        xlBuy: 2.7, xlSell: 1.9, lBuy: 1.8, lSell: 8.1,
+        mBuy: 8.2, mSell: 5.0, sBuy: 40.2, sSell: 32.2
+      },
+      ccassState: {
+        date: '2026-12-17', isSample: true,
+        top5: 48.20, top5Chg: 0.45, top10: 63.80, top10Chg: 0.20, totalPct: 75.90,
+        brokers: [
+          { code: 'C00019', name: '香港上海滙豐銀行', pct: 12.40, chg: 0.35, type: '外資' },
+          { code: 'A00003', name: '中國證券登記結算(滬)', pct: 9.85, chg: 0.24, type: '北水' },
+          { code: 'C00010', name: '花旗銀行', pct: 8.62, chg: -0.18, type: '外資' },
+          { code: 'B01111', name: '摩根大通', pct: 6.15, chg: -0.42, type: '外資' },
+          { code: 'A00004', name: '中國證券登記結算(深)', pct: 4.80, chg: 0.08, type: '北水' },
+          { code: 'C00039', name: '渣打銀行(香港)', pct: 4.10, chg: 0.12, type: '外資' },
+          { code: 'B01451', name: '高盛(亞洲)', pct: 3.25, chg: -0.15, type: '外資' }
+        ]
+      },
+      ccassHistory: [
+        { date: '2026-12-10', price: 5.950, top5: 47.60, sb: 14.20 },
+        { date: '2026-12-11', price: 6.010, top5: 47.75, sb: 14.33 },
+        { date: '2026-12-12', price: 5.980, top5: 47.80, sb: 14.40 },
+        { date: '2026-12-15', price: 6.080, top5: 47.95, sb: 14.48 },
+        { date: '2026-12-16', price: 6.060, top5: 48.05, sb: 14.55 },
+        { date: '2026-12-17', price: 6.200, top5: 48.20, sb: 14.65 }
+      ]
+    },
+    '00700': {
+      code: '00700',
+      name: '騰訊控股',
+      priceChgText: '+6.000 (+1.28%)',
+      state: {
+        price: 475.000, vwap: 472.400, net: 18420, avg5: 14200.0,
+        xlBuy: 14.5, xlSell: 9.2, lBuy: 12.1, lSell: 10.4,
+        mBuy: 16.0, mSell: 15.2, sBuy: 11.4, sSell: 11.2
+      },
+      ccassState: {
+        date: '2026-12-17', isSample: true,
+        top5: 41.10, top5Chg: 0.62, top10: 55.40, top10Chg: 0.41, totalPct: 72.30,
+        brokers: [
+          { code: 'C00019', name: '香港上海滙豐銀行', pct: 11.20, chg: 0.18, type: '外資' },
+          { code: 'A00003', name: '中國證券登記結算(滬)', pct: 7.45, chg: 0.55, type: '北水' },
+          { code: 'A00004', name: '中國證券登記結算(深)', pct: 5.10, chg: 0.31, type: '北水' },
+          { code: 'B01224', name: '摩根士丹利', pct: 6.80, chg: -0.12, type: '外資' },
+          { code: 'C00010', name: '花旗銀行', pct: 5.45, chg: 0.09, type: '外資' }
+        ]
+      },
+      ccassHistory: [
+        { date: '2026-12-11', price: 462.0, top5: 40.30, sb: 11.40 },
+        { date: '2026-12-14', price: 466.0, top5: 40.55, sb: 11.75 },
+        { date: '2026-12-15', price: 469.0, top5: 40.82, sb: 12.05 },
+        { date: '2026-12-16', price: 469.0, top5: 40.95, sb: 12.28 },
+        { date: '2026-12-17', price: 475.0, top5: 41.10, sb: 12.55 }
+      ]
+    },
+    '09988': {
+      code: '09988',
+      name: '阿里巴巴-W',
+      priceChgText: '-1.200 (-1.15%)',
+      state: {
+        price: 103.100, vwap: 104.050, net: -5320, avg5: 3890.0,
+        xlBuy: 6.4, xlSell: 11.8, lBuy: 8.9, lSell: 13.6,
+        mBuy: 14.2, mSell: 14.5, sBuy: 16.5, sSell: 14.1
+      },
+      ccassState: {
+        date: '2026-12-17', isSample: true,
+        top5: 52.70, top5Chg: -0.34, top10: 66.10, top10Chg: -0.52, totalPct: 81.20,
+        brokers: [
+          { code: 'C00010', name: '花旗銀行', pct: 19.30, chg: -0.25, type: '外資' },
+          { code: 'A00003', name: '中國證券登記結算(滬)', pct: 6.10, chg: -0.18, type: '北水' },
+          { code: 'A00004', name: '中國證券登記結算(深)', pct: 3.20, chg: -0.09, type: '北水' },
+          { code: 'B01111', name: '摩根大通', pct: 9.40, chg: -0.31, type: '外資' },
+          { code: 'C00019', name: '香港上海滙豐銀行', pct: 7.80, chg: 0.14, type: '外資' }
+        ]
+      },
+      ccassHistory: [
+        { date: '2026-12-11', price: 106.5, top5: 53.30, sb: 9.80 },
+        { date: '2026-12-14', price: 105.8, top5: 53.15, sb: 9.65 },
+        { date: '2026-12-15', price: 105.2, top5: 52.98, sb: 9.54 },
+        { date: '2026-12-16', price: 104.3, top5: 52.84, sb: 9.41 },
+        { date: '2026-12-17', price: 103.1, top5: 52.70, sb: 9.30 }
+      ]
+    }
   };
 
-  const DEFAULT_CCASS = {
-    date: '2026-12-17',
-    isSample: true,
-    top5: 48.20,
-    top5Chg: 0.45,
-    top10: 63.80,
-    top10Chg: 0.20,
-    totalPct: 75.90,
-    brokers: [
-      { code: 'C00019', name: '香港上海滙豐銀行', pct: 12.40, chg: 0.35, type: '外資' },
-      { code: 'A00003', name: '中國證券登記結算(滬)', pct: 9.85, chg: 0.24, type: '北水' },
-      { code: 'C00010', name: '花旗銀行', pct: 8.62, chg: -0.18, type: '外資' },
-      { code: 'B01111', name: '摩根大通', pct: 6.15, chg: -0.42, type: '外資' },
-      { code: 'A00004', name: '中國證券登記結算(深)', pct: 4.80, chg: 0.08, type: '北水' },
-      { code: 'C00039', name: '渣打銀行(香港)', pct: 4.10, chg: 0.12, type: '外資' },
-      { code: 'B01451', name: '高盛(亞洲)', pct: 3.25, chg: -0.15, type: '外資' }
-    ]
-  };
-
-  const DEFAULT_HISTORY = [
-    { date: '2026-12-10', price: 5.950, top5: 47.60, sb: 14.20 },
-    { date: '2026-12-11', price: 6.010, top5: 47.75, sb: 14.33 },
-    { date: '2026-12-12', price: 5.980, top5: 47.80, sb: 14.40 },
-    { date: '2026-12-15', price: 6.080, top5: 47.95, sb: 14.48 },
-    { date: '2026-12-16', price: 6.060, top5: 48.05, sb: 14.55 },
-    { date: '2026-12-17', price: 6.200, top5: 48.20, sb: 14.65 }
-  ];
-
-  let state = structuredClone(DEFAULT_STATE);
-  let ccassState = structuredClone(DEFAULT_CCASS);
-  let ccassHistory = structuredClone(DEFAULT_HISTORY);
+  let currentCode = '01177';
+  let stocksMap = structuredClone(DEFAULT_STOCKS);
   let donutChart, diffChart, ccassChart, ccassTrendChart;
+
+  function makeCustomStockTemplate(code, name) {
+    const base = structuredClone(DEFAULT_STOCKS['01177']);
+    base.code = code;
+    base.name = name || '自選港股';
+    base.priceChgText = '0.000 (0.00%)';
+    base.ccassState.isSample = true;
+    return base;
+  }
 
   function loadFromStorage() {
     try {
       const raw = localStorage.getItem(STORAGE_KEY);
       if (!raw) return;
       const parsed = JSON.parse(raw);
-      if (parsed.state) state = { ...DEFAULT_STATE, ...parsed.state };
-      if (parsed.ccassState) {
-        ccassState = {
-          ...DEFAULT_CCASS,
-          ...parsed.ccassState,
-          brokers: Array.isArray(parsed.ccassState.brokers) && parsed.ccassState.brokers.length
-            ? parsed.ccassState.brokers
-            : DEFAULT_CCASS.brokers
-        };
+      if (parsed.stocksMap && Object.keys(parsed.stocksMap).length > 0) {
+        stocksMap = parsed.stocksMap;
       }
-      if (Array.isArray(parsed.ccassHistory) && parsed.ccassHistory.length) {
-        ccassHistory = parsed.ccassHistory;
+      if (parsed.currentCode && stocksMap[parsed.currentCode]) {
+        currentCode = parsed.currentCode;
+      } else {
+        currentCode = Object.keys(stocksMap)[0];
       }
-      syncInputsFromState();
-      document.getElementById('saveStatus').textContent = '已載入本地紀錄';
+      document.getElementById('saveStatus').textContent = '已載入多股快取';
     } catch (e) {
       console.warn('讀取 localStorage 失敗：', e);
     }
@@ -410,15 +483,76 @@ B01451,高盛(亞洲),3.25,-0.15,外資</textarea>
 
   function saveToStorage() {
     try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify({ state, ccassState, ccassHistory }));
+      localStorage.setItem(STORAGE_KEY, JSON.stringify({ currentCode, stocksMap }));
       const now = new Date().toLocaleTimeString('zh-HK', { hour12: false });
       document.getElementById('saveStatus').textContent = `已保存 (${now})`;
     } catch (e) {
-      document.getElementById('saveStatus').textContent = '保存失敗（儲存空間已滿）';
+      document.getElementById('saveStatus').textContent = '保存失敗';
     }
   }
 
-  function syncInputsFromState() {
+  function getStock() {
+    return stocksMap[currentCode];
+  }
+
+  function renderStockTabs() {
+    const codes = Object.keys(stocksMap);
+    document.getElementById('stockTabs').innerHTML = codes.map(code => {
+      const s = stocksMap[code];
+      const activeClass = code === currentCode ? 'active' : '';
+      const delBtn = codes.length > 1
+        ? `<span class="del-stock" title="移除此股票" onclick="event.stopPropagation(); deleteStock('${code}')">✕</span>`
+        : '';
+      return `<button class="stock-tab ${activeClass}" onclick="switchStock('${code}')">
+        <span>${s.code} ${s.name}</span>
+        ${delBtn}
+      </button>`;
+    }).join('');
+  }
+
+  function switchStock(code) {
+    if (!stocksMap[code]) return;
+    currentCode = code;
+    saveToStorage();
+    syncInputsFromStock();
+    render();
+  }
+
+  function addStock() {
+    const code = document.getElementById('newStockCode').value.trim().padStart(5, '0');
+    const name = document.getElementById('newStockName').value.trim() || '自選港股';
+    if (!/^\d{4,5}$/.test(code)) {
+      alert('請輸入 4 至 5 位數字港股代號，例如 00941');
+      return;
+    }
+    if (!stocksMap[code]) {
+      stocksMap[code] = makeCustomStockTemplate(code, name);
+    } else {
+      stocksMap[code].name = name;
+    }
+    currentCode = code;
+    document.getElementById('newStockCode').value = '';
+    document.getElementById('newStockName').value = '';
+    saveToStorage();
+    syncInputsFromStock();
+    render();
+  }
+
+  function deleteStock(code) {
+    const codes = Object.keys(stocksMap);
+    if (codes.length <= 1) return;
+    if (!confirm(`確定要移除 ${code} ${stocksMap[code].name} 及其本地紀錄嗎？`)) return;
+    delete stocksMap[code];
+    if (currentCode === code) currentCode = Object.keys(stocksMap)[0];
+    saveToStorage();
+    syncInputsFromStock();
+    render();
+  }
+
+  function syncInputsFromStock() {
+    const stock = getStock();
+    const { state, ccassState } = stock;
+
     document.getElementById('inPrice').value = state.price;
     document.getElementById('inVwap').value = state.vwap;
     document.getElementById('inNet').value = state.net;
@@ -432,6 +566,13 @@ B01451,高盛(亞洲),3.25,-0.15,外資</textarea>
     document.getElementById('inSB').value = state.sBuy;
     document.getElementById('inSS').value = state.sSell;
 
+    document.getElementById('histPrice').value = state.price;
+    document.getElementById('histTop5').value = ccassState.top5;
+
+    const sbBrokers = ccassState.brokers.filter(b => b.code === 'A00003' || b.code === 'A00004' || b.type === '北水');
+    const sbPct = sbBrokers.reduce((sum, b) => sum + b.pct, 0);
+    document.getElementById('histSb').value = sbPct.toFixed(2);
+
     document.getElementById('inCcassDate').value = ccassState.date;
     document.getElementById('inTop5').value = ccassState.top5;
     document.getElementById('inTop5Chg').value = ccassState.top5Chg;
@@ -443,13 +584,24 @@ B01451,高盛(亞洲),3.25,-0.15,外資</textarea>
       .join('\n');
   }
 
-  function resetAllDefaults() {
-    if (!confirm('確定要清除瀏覽器內保存的紀錄並還原預設數據嗎？')) return;
+  function resetCurrentStock() {
+    if (!confirm(`確定要還原 ${currentCode} 的預設數據嗎？`)) return;
+    if (DEFAULT_STOCKS[currentCode]) {
+      stocksMap[currentCode] = structuredClone(DEFAULT_STOCKS[currentCode]);
+    } else {
+      stocksMap[currentCode] = makeCustomStockTemplate(currentCode, stocksMap[currentCode].name);
+    }
+    saveToStorage();
+    syncInputsFromStock();
+    render();
+  }
+
+  function resetAllStocks() {
+    if (!confirm('確定要清除全部股票的本地快取並還原預設嗎？')) return;
     localStorage.removeItem(STORAGE_KEY);
-    state = structuredClone(DEFAULT_STATE);
-    ccassState = structuredClone(DEFAULT_CCASS);
-    ccassHistory = structuredClone(DEFAULT_HISTORY);
-    syncInputsFromState();
+    stocksMap = structuredClone(DEFAULT_STOCKS);
+    currentCode = '01177';
+    syncInputsFromStock();
     document.getElementById('saveStatus').textContent = '已還原預設';
     render();
   }
@@ -462,10 +614,12 @@ B01451,高盛(亞洲),3.25,-0.15,外資</textarea>
   }
 
   function renderHistory() {
-    ccassHistory.sort((a, b) => a.date.localeCompare(b.date));
-    document.getElementById('histCountText').textContent = `共 ${ccassHistory.length} 筆紀錄`;
+    const stock = getStock();
+    const history = stock.ccassHistory;
+    history.sort((a, b) => a.date.localeCompare(b.date));
+    document.getElementById('histCountText').textContent = `${stock.code} 共 ${history.length} 筆紀錄`;
 
-    document.getElementById('histTableBody').innerHTML = ccassHistory.map((row, idx) => `
+    document.getElementById('histTableBody').innerHTML = history.map((row, idx) => `
       <tr>
         <td>${row.date}</td>
         <td>${row.price.toFixed(3)}</td>
@@ -479,60 +633,45 @@ B01451,高盛(亞洲),3.25,-0.15,外資</textarea>
     ccassTrendChart = new Chart(document.getElementById('ccassTrendChart'), {
       type: 'line',
       data: {
-        labels: ccassHistory.map(r => r.date),
+        labels: history.map(r => r.date),
         datasets: [
           {
             label: '前 5 大集中度 (%)',
-            data: ccassHistory.map(r => r.top5),
+            data: history.map(r => r.top5),
             borderColor: '#38bdf8',
             backgroundColor: 'rgba(56, 189, 248, 0.12)',
-            yAxisID: 'yPct',
-            tension: 0.25,
-            pointRadius: 4,
-            borderWidth: 2
+            yAxisID: 'yPct', tension: 0.25, pointRadius: 4, borderWidth: 2
           },
           {
             label: '北水持股 (%)',
-            data: ccassHistory.map(r => r.sb),
+            data: history.map(r => r.sb),
             borderColor: '#a78bfa',
             backgroundColor: 'rgba(167, 139, 250, 0.12)',
-            yAxisID: 'yPct',
-            tension: 0.25,
-            pointRadius: 4,
-            borderWidth: 2
+            yAxisID: 'yPct', tension: 0.25, pointRadius: 4, borderWidth: 2
           },
           {
             label: '股價 (HK$)',
-            data: ccassHistory.map(r => r.price),
+            data: history.map(r => r.price),
             borderColor: '#10b981',
             backgroundColor: 'rgba(16, 185, 129, 0.12)',
-            yAxisID: 'yPrice',
-            borderDash: [5, 4],
-            tension: 0.25,
-            pointRadius: 4,
-            borderWidth: 2
+            yAxisID: 'yPrice', borderDash: [5, 4], tension: 0.25, pointRadius: 4, borderWidth: 2
           }
         ]
       },
       options: {
-        responsive: true,
-        maintainAspectRatio: false,
+        responsive: true, maintainAspectRatio: false,
         interaction: { mode: 'index', intersect: false },
-        plugins: {
-          legend: { labels: { color: '#cbd5e1', boxWidth: 12 } }
-        },
+        plugins: { legend: { labels: { color: '#cbd5e1', boxWidth: 12 } } },
         scales: {
           x: { ticks: { color: '#94a3b8' }, grid: { color: 'rgba(51, 65, 85, 0.5)' } },
           yPct: {
-            type: 'linear',
-            position: 'left',
+            type: 'linear', position: 'left',
             ticks: { color: '#38bdf8', callback: v => v + '%' },
             grid: { color: '#334155' },
             title: { display: true, text: '持股佔比 (%)', color: '#94a3b8' }
           },
           yPrice: {
-            type: 'linear',
-            position: 'right',
+            type: 'linear', position: 'right',
             ticks: { color: '#10b981', callback: v => '$' + Number(v).toFixed(2) },
             grid: { drawOnChartArea: false },
             title: { display: true, text: '股價 (HK$)', color: '#10b981' }
@@ -543,36 +682,50 @@ B01451,高盛(亞洲),3.25,-0.15,外資</textarea>
   }
 
   function addHistoryRecord() {
+    const stock = getStock();
     const date = document.getElementById('histDate').value.trim();
     const price = parseFloat(document.getElementById('histPrice').value);
     const top5 = parseFloat(document.getElementById('histTop5').value);
     const sb = parseFloat(document.getElementById('histSb').value);
     if (!date || isNaN(price) || isNaN(top5) || isNaN(sb)) return;
 
-    const existingIdx = ccassHistory.findIndex(r => r.date === date);
+    const existingIdx = stock.ccassHistory.findIndex(r => r.date === date);
     if (existingIdx >= 0) {
-      ccassHistory[existingIdx] = { date, price, top5, sb };
+      stock.ccassHistory[existingIdx] = { date, price, top5, sb };
     } else {
-      ccassHistory.push({ date, price, top5, sb });
+      stock.ccassHistory.push({ date, price, top5, sb });
     }
     saveToStorage();
     renderHistory();
   }
 
   function deleteHistoryRecord(idx) {
-    if (ccassHistory.length <= 1) return;
-    ccassHistory.splice(idx, 1);
+    const stock = getStock();
+    if (stock.ccassHistory.length <= 1) return;
+    stock.ccassHistory.splice(idx, 1);
     saveToStorage();
     renderHistory();
   }
 
   function render() {
+    renderStockTabs();
+    const stock = getStock();
+    const { state, ccassState } = stock;
+
+    document.getElementById('stockTitle').textContent = `${stock.code} ${stock.name}`;
+    const isNegChg = (stock.priceChgText || '').trim().startsWith('-');
+    const priceEl = document.getElementById('priceVal');
+    const chgEl = document.getElementById('priceChg');
+    priceEl.textContent = state.price.toFixed(3);
+    priceEl.className = 'price ' + (isNegChg ? 'down' : 'up');
+    chgEl.textContent = stock.priceChgText || '0.000 (0.00%)';
+    chgEl.className = isNegChg ? 'down' : 'up';
+
     const buyTotal = +(state.xlBuy + state.lBuy + state.mBuy + state.sBuy).toFixed(1);
     const sellTotal = +(state.xlSell + state.lSell + state.mSell + state.sSell).toFixed(1);
     const buyRatio = Math.round((buyTotal / (buyTotal + sellTotal)) * 100);
     const sellRatio = 100 - buyRatio;
 
-    document.getElementById('priceVal').textContent = state.price.toFixed(3);
     document.getElementById('vwapVal').textContent = state.vwap.toFixed(3);
     document.getElementById('netInflow').textContent = (state.net >= 0 ? '+' : '') + state.net.toLocaleString() + ' 萬';
     document.getElementById('netInflow').className = 'kpi-value ' + (state.net >= 0 ? 'up' : 'down');
@@ -704,9 +857,7 @@ B01451,高盛(亞洲),3.25,-0.15,外資</textarea>
         }]
       },
       options: {
-        indexAxis: 'y',
-        responsive: true,
-        maintainAspectRatio: false,
+        indexAxis: 'y', responsive: true, maintainAspectRatio: false,
         scales: {
           x: { ticks: { color: '#94a3b8' }, grid: { color: '#334155' } },
           y: { ticks: { color: '#cbd5e1', font: { size: 11 } }, grid: { display: false } }
@@ -745,6 +896,7 @@ B01451,高盛(亞洲),3.25,-0.15,外資</textarea>
   }
 
   function applyManualUpdate() {
+    const state = getStock().state;
     state.price = parseFloat(document.getElementById('inPrice').value) || 0;
     state.vwap  = parseFloat(document.getElementById('inVwap').value)  || 0;
     state.net   = parseFloat(document.getElementById('inNet').value)   || 0;
@@ -762,6 +914,7 @@ B01451,高盛(亞洲),3.25,-0.15,外資</textarea>
   }
 
   function applyCcassUpdate() {
+    const ccassState = getStock().ccassState;
     ccassState.date = document.getElementById('inCcassDate').value.trim() || ccassState.date;
     ccassState.top5 = parseFloat(document.getElementById('inTop5').value) || 0;
     ccassState.top5Chg = parseFloat(document.getElementById('inTop5Chg').value) || 0;
@@ -774,13 +927,7 @@ B01451,高盛(亞洲),3.25,-0.15,外資</textarea>
     const parsed = lines.map(line => {
       const [code, name, pct, chg, type] = line.split(',').map(s => (s || '').trim());
       if (!code || !name) return null;
-      return {
-        code,
-        name,
-        pct: parseFloat(pct) || 0,
-        chg: parseFloat(chg) || 0,
-        type: type || '其他'
-      };
+      return { code, name, pct: parseFloat(pct) || 0, chg: parseFloat(chg) || 0, type: type || '其他' };
     }).filter(Boolean);
 
     if (parsed.length > 0) ccassState.brokers = parsed;
@@ -789,6 +936,7 @@ B01451,高盛(亞洲),3.25,-0.15,外資</textarea>
   }
 
   loadFromStorage();
+  syncInputsFromStock();
   render();
 </script>
 </body>
