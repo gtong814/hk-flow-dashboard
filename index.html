@@ -30,6 +30,9 @@
     .up { color: var(--up); }
     .down { color: var(--down); }
     .muted { color: var(--muted); font-size: 0.85rem; }
+    .header-actions { display: flex; flex-direction: column; align-items: flex-end; gap: 6px; }
+    .btn-sync { background: rgba(56, 189, 248, 0.16); color: var(--accent); border: 1px solid rgba(56, 189, 248, 0.45); padding: 5px 12px; border-radius: 8px; font-size: 0.8rem; font-weight: 700; cursor: pointer; margin-top: 0; }
+    .btn-sync:hover { background: rgba(56, 189, 248, 0.26); }
 
     /* 多股切換列 */
     .stock-bar { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 10px 14px; margin-bottom: 14px; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px; }
@@ -59,7 +62,7 @@
     .col-7 { grid-column: span 7; }
     .col-8 { grid-column: span 8; }
     .col-12 { grid-column: span 12; }
-    @media (max-width: 900px) { .col-3, .col-4, .col-5, .col-6, .col-7, .col-8 { grid-column: span 12; } }
+    @media (max-width: 900px) { .col-3, .col-4, .col-5, .col-6, .col-7, .col-8 { grid-column: span 12; } .header-actions { align-items: flex-start; } }
     .kpi-label { color: var(--muted); font-size: 0.82rem; margin-bottom: 4px; }
     .kpi-value { font-size: 1.35rem; font-weight: 700; }
     .kpi-sub { font-size: 0.8rem; margin-top: 4px; }
@@ -92,7 +95,7 @@
     .btn-del:hover { background: rgba(239, 68, 68, 0.15); }
     .action-row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-top: 10px; }
     .action-row button { margin-top: 0; }
-    .meter { display: flex; gap: 4px; margin-top: 6px; }
+    .meter { display: flex; gap: 4px; margin-top: 4px; }
     .meter span { flex: 1; height: 8px; border-radius: 4px; background: #334155; }
     .meter span.active { background: var(--up); }
     .progress-bg { width: 100%; height: 8px; background: #0f172a; border-radius: 999px; overflow: hidden; margin-top: 6px; }
@@ -115,10 +118,13 @@
         <span class="muted" id="indexInfo">國指 7504.51 (+31.77) ｜ H期 7515 (+13)</span>
       </div>
     </div>
-    <div style="text-align:right">
-      <div class="muted">利好程度（主動買沽）</div>
-      <div class="meter" style="width:160px" id="bullMeter">
-        <span class="active"></span><span></span><span></span><span></span><span></span>
+    <div class="header-actions">
+      <button class="btn-sync" onclick="fetchLiveQuotesJson(true)">↻ 同步股價 (quotes.json)</button>
+      <div style="text-align:right">
+        <div class="muted">利好程度（主動買沽）</div>
+        <div class="meter" style="width:160px" id="bullMeter">
+          <span class="active"></span><span></span><span></span><span></span><span></span>
+        </div>
       </div>
     </div>
   </header>
@@ -392,6 +398,7 @@
 
 <script>
   const STORAGE_KEY = 'hk_stock_dashboard_multi_v1';
+  const QUOTES_JSON_URL = './data/quotes.json';
 
   const DEFAULT_STOCKS = {
     '01177': {
@@ -428,9 +435,9 @@
     '00700': {
       code: '00700',
       name: '騰訊控股',
-      priceChgText: '+6.000 (+1.28%)',
+      priceChgText: '0.000 (0.00%)',
       state: {
-        price: 475.000, vwap: 472.400, net: 18420, avg5: 14200.0,
+        price: 0.000, vwap: 0.000, net: 0, avg5: 0.0,
         xlBuy: 14.5, xlSell: 9.2, lBuy: 12.1, lSell: 10.4,
         mBuy: 16.0, mSell: 15.2, sBuy: 11.4, sSell: 11.2
       },
@@ -446,19 +453,15 @@
         ]
       },
       ccassHistory: [
-        { date: '2026-12-11', price: 462.0, top5: 40.30, sb: 11.40 },
-        { date: '2026-12-14', price: 466.0, top5: 40.55, sb: 11.75 },
-        { date: '2026-12-15', price: 469.0, top5: 40.82, sb: 12.05 },
-        { date: '2026-12-16', price: 469.0, top5: 40.95, sb: 12.28 },
-        { date: '2026-12-17', price: 475.0, top5: 41.10, sb: 12.55 }
+        { date: '2026-12-17', price: 0.000, top5: 41.10, sb: 12.55 }
       ]
     },
     '09988': {
       code: '09988',
       name: '阿里巴巴-W',
-      priceChgText: '-1.200 (-1.15%)',
+      priceChgText: '0.000 (0.00%)',
       state: {
-        price: 103.100, vwap: 104.050, net: -5320, avg5: 3890.0,
+        price: 0.000, vwap: 0.000, net: 0, avg5: 0.0,
         xlBuy: 6.4, xlSell: 11.8, lBuy: 8.9, lSell: 13.6,
         mBuy: 14.2, mSell: 14.5, sBuy: 16.5, sSell: 14.1
       },
@@ -474,11 +477,7 @@
         ]
       },
       ccassHistory: [
-        { date: '2026-12-11', price: 106.5, top5: 53.30, sb: 9.80 },
-        { date: '2026-12-14', price: 105.8, top5: 53.15, sb: 9.65 },
-        { date: '2026-12-15', price: 105.2, top5: 52.98, sb: 9.54 },
-        { date: '2026-12-16', price: 104.3, top5: 52.84, sb: 9.41 },
-        { date: '2026-12-17', price: 103.1, top5: 52.70, sb: 9.30 }
+        { date: '2026-12-17', price: 0.000, top5: 52.70, sb: 9.30 }
       ]
     },
     '06693': {
@@ -527,10 +526,11 @@
       if (parsed.stocksMap && Object.keys(parsed.stocksMap).length > 0) {
         stocksMap = parsed.stocksMap;
       }
-      // 自動補齊新增的預設股票（例如 06693）
       Object.keys(DEFAULT_STOCKS).forEach(code => {
         if (!stocksMap[code]) {
           stocksMap[code] = structuredClone(DEFAULT_STOCKS[code]);
+        } else if (code === '06693' && (!stocksMap[code].name || stocksMap[code].name === '自選港股')) {
+          stocksMap[code].name = DEFAULT_STOCKS[code].name;
         }
       });
       if (parsed.currentCode && stocksMap[parsed.currentCode]) {
@@ -551,6 +551,47 @@
       document.getElementById('saveStatus').textContent = `已保存 (${now})`;
     } catch (e) {
       document.getElementById('saveStatus').textContent = '保存失敗';
+    }
+  }
+
+  async function fetchLiveQuotesJson(showToast = false) {
+    try {
+      const res = await fetch(`${QUOTES_JSON_URL}?t=${Date.now()}`, { cache: 'no-store' });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const payload = await res.json();
+      const quotes = payload.stocks || {};
+      let updatedCount = 0;
+
+      Object.entries(quotes).forEach(([rawCode, q]) => {
+        const code = String(rawCode).padStart(5, '0');
+        if (!stocksMap[code]) return;
+        if (typeof q.price === 'number' && !Number.isNaN(q.price)) {
+          stocksMap[code].state.price = q.price;
+          updatedCount++;
+        }
+        if (typeof q.priceChgText === 'string') {
+          stocksMap[code].priceChgText = q.priceChgText;
+        }
+        if (typeof q.name === 'string' && q.name.trim()) {
+          stocksMap[code].name = q.name.trim();
+        }
+      });
+
+      if (updatedCount > 0) {
+        if (payload.updated_at) {
+          document.getElementById('updateDate').textContent = payload.updated_at.slice(0, 10);
+        }
+        saveToStorage();
+        syncInputsFromStock();
+        render();
+        if (showToast) {
+          document.getElementById('saveStatus').textContent = `已同步 ${updatedCount} 隻股價`;
+        }
+      }
+    } catch (err) {
+      if (showToast) {
+        document.getElementById('saveStatus').textContent = '未搵到 quotes.json（沿用快取）';
+      }
     }
   }
 
@@ -586,13 +627,7 @@
   function renderCompareTable() {
     let rows = Object.values(stocksMap).map(s => {
       const m = getStockMetrics(s);
-      return {
-        stock: s,
-        net: s.state.net,
-        top5: s.ccassState.top5,
-        sbChg: m.sbChg,
-        metrics: m
-      };
+      return { stock: s, net: s.state.net, top5: s.ccassState.top5, sbChg: m.sbChg, metrics: m };
     });
 
     ['net', 'top5', 'sbChg'].forEach(k => {
@@ -1076,6 +1111,7 @@
   loadFromStorage();
   syncInputsFromStock();
   render();
+  fetchLiveQuotesJson(false);
 </script>
 </body>
 </html>
