@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>港股資金流向 × 大戶指標 × CCASS Dashboard</title>
+  <title>港股資金流向 × 大戶指標 Dashboard</title>
   <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
   <style>
     :root {
@@ -19,55 +19,46 @@
     }
     * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang HK", "Microsoft JhengHei", sans-serif; }
     body { background: var(--bg); color: var(--text); padding: 16px; line-height: 1.5; }
-    .container { max-width: 1280px; margin: 0 auto; }
-    header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 14px; padding-bottom: 12px; border-bottom: 1px solid var(--border); }
-    .title-group h1 { font-size: 1.35rem; font-weight: 700; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+    .container { max-width: 1180px; margin: 0 auto; }
+    header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 16px; padding-bottom: 12px; border-bottom: 1px solid var(--border); }
+    .title-group h1 { font-size: 1.35rem; font-weight: 700; display: flex; align-items: center; gap: 10px; }
     .badge { font-size: 0.78rem; padding: 2px 8px; border-radius: 999px; background: #0c4a6e; color: #7dd3fc; font-weight: 600; }
-    .price-box { display: flex; align-items: baseline; gap: 10px; margin-top: 4px; flex-wrap: wrap; }
-    .price { font-size: 1.55rem; font-weight: 800; }
+    .price-box { display: flex; align-items: baseline; gap: 10px; margin-top: 4px; }
+    .price { font-size: 1.6rem; font-weight: 800; }
     .up { color: var(--up); }
     .down { color: var(--down); }
-    .muted { color: var(--muted); font-size: 0.84rem; }
-    .nav-bar { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; align-items: center; justify-content: space-between; }
-    .btn-group { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
-    .btn-link {
-      display: inline-flex; align-items: center; gap: 6px; text-decoration: none;
-      font-size: 0.82rem; font-weight: 600; padding: 6px 12px; border-radius: 8px;
-      background: #1e293b; color: var(--text); border: 1px solid var(--border);
-    }
-    .btn-link.primary { background: #0284c7; border-color: #0284c7; color: #fff; }
-    .pill {
-      padding: 5px 10px; border-radius: 999px; font-size: 0.78rem; font-weight: 600;
-      background: #0f172a; border: 1px solid var(--border); color: var(--muted); cursor: pointer;
-    }
-    .pill.active, .pill:hover { border-color: var(--accent); color: var(--accent); }
+    .muted { color: var(--muted); font-size: 0.85rem; }
     .grid { display: grid; grid-template-columns: repeat(12, 1fr); gap: 14px; margin-bottom: 14px; }
-    .card { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 14px; }
-    .col-2 { grid-column: span 2; }
+    .card { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 16px; }
     .col-3 { grid-column: span 3; }
     .col-4 { grid-column: span 4; }
+    .col-6 { grid-column: span 6; }
     .col-8 { grid-column: span 8; }
     .col-12 { grid-column: span 12; }
-    @media (max-width: 960px) { .col-2, .col-3, .col-4, .col-8 { grid-column: span 12; } }
-    .kpi-label { color: var(--muted); font-size: 0.78rem; }
-    .kpi-value { font-size: 1.25rem; font-weight: 700; margin-top: 2px; }
-    h2 { font-size: 1rem; margin-bottom: 10px; display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
-    .chart-wrap { position: relative; height: 220px; }
-    .table-wrap { max-height: 430px; overflow: auto; border: 1px solid var(--border); border-radius: 8px; }
-    table { width: 100%; border-collapse: collapse; font-size: 0.83rem; }
-    th, td { padding: 7px 6px; border-bottom: 1px solid var(--border); text-align: right; white-space: nowrap; }
-    th:first-child, td:first-child, th:nth-child(2), td:nth-child(2) { text-align: left; }
-    th { position: sticky; top: 0; background: #0f172a; color: var(--muted); font-size: 0.76rem; cursor: pointer; }
-    tbody tr { cursor: pointer; }
-    tbody tr:hover { background: rgba(56, 189, 248, 0.08); }
-    tbody tr.selected { background: rgba(16, 185, 129, 0.14); }
-    .tag { display: inline-block; padding: 1px 6px; border-radius: 5px; font-size: 0.72rem; font-weight: 600; margin-right: 3px; }
+    @media (max-width: 900px) { .col-3, .col-4, .col-6, .col-8 { grid-column: span 12; } }
+    .kpi-label { color: var(--muted); font-size: 0.82rem; margin-bottom: 4px; }
+    .kpi-value { font-size: 1.35rem; font-weight: 700; }
+    .kpi-sub { font-size: 0.8rem; margin-top: 4px; }
+    h2 { font-size: 1rem; margin-bottom: 12px; display: flex; justify-content: space-between; align-items: center; }
+    .chart-wrap { position: relative; height: 240px; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.88rem; }
+    th, td { padding: 8px 6px; border-bottom: 1px solid var(--border); text-align: right; }
+    th:first-child, td:first-child { text-align: left; }
+    th { color: var(--muted); font-weight: 600; font-size: 0.8rem; }
+    .tag { display: inline-block; padding: 2px 7px; border-radius: 6px; font-size: 0.76rem; font-weight: 600; }
     .tag-up { background: rgba(16, 185, 129, 0.16); color: var(--up); }
     .tag-down { background: rgba(239, 68, 68, 0.16); color: var(--down); }
     .tag-warn { background: rgba(245, 158, 11, 0.16); color: var(--warn); }
-    input, select { background: #0f172a; border: 1px solid var(--border); color: var(--text); padding: 6px 8px; border-radius: 6px; font-size: 0.83rem; }
-    .iframe-wrap { width: 100%; height: 560px; border: 1px solid var(--border); border-radius: 10px; overflow: hidden; background: #0f172a; }
-    iframe { width: 100%; height: 100%; border: none; }
+    .signal-box { background: rgba(15, 23, 42, 0.6); border: 1px solid var(--border); border-radius: 10px; padding: 12px; margin-bottom: 10px; }
+    .signal-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; font-weight: 600; }
+    .form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(125px, 1fr)); gap: 10px; }
+    label { display: block; font-size: 0.75rem; color: var(--muted); margin-bottom: 3px; }
+    input, select { width: 100%; background: #0f172a; border: 1px solid var(--border); color: var(--text); padding: 6px 8px; border-radius: 6px; font-size: 0.85rem; }
+    button { background: var(--accent); color: #0f172a; border: none; padding: 8px 16px; border-radius: 8px; font-weight: 700; cursor: pointer; margin-top: 10px; }
+    button:hover { opacity: 0.9; }
+    .meter { display: flex; gap: 4px; margin-top: 6px; }
+    .meter span { flex: 1; height: 8px; border-radius: 4px; background: #334155; }
+    .meter span.active { background: var(--up); }
   </style>
 </head>
 <body>
@@ -75,281 +66,260 @@
   <header>
     <div class="title-group">
       <h1>
-        <span id="activeTitle">01177 中國生物製藥</span>
-        <span class="badge" id="activeGrade">Grade B · 55</span>
-        <span class="muted" id="updatedAt">更新：2026-12-18 00:33:42 HKT</span>
+        <span id="stockTitle">01177 中國生物製藥</span>
+        <span class="badge" id="updateDate">2026-12-18</span>
       </h1>
       <div class="price-box">
-        <span class="price up" id="activePrice">5.990</span>
-        <span id="activeChg5d">5日: -0.50%</span>
-        <span class="muted" id="activeStop">止損: 5.80 (-3.2%)</span>
-        <span class="muted" id="activeStage">Stage: S2</span>
-        <span class="muted" id="activeMrs">MRS: +21%</span>
+        <span class="price up" id="priceVal">6.200</span>
+        <span class="up" id="priceChg">+0.140 (+2.31%)</span>
+        <span class="muted" id="indexInfo">國指 7504.51 (+31.77) ｜ H期 7515 (+13)</span>
       </div>
     </div>
-    <div class="btn-group">
-      <a class="btn-link primary" href="https://gtong814.github.io/hk-ccass-dashboard2/" target="_blank" rel="noopener">CCASS 直播頁 ↗</a>
-      <a class="btn-link" href="https://github.com/gtong814/hk-ccass-dashboard2" target="_blank" rel="noopener">倉庫 ↗</a>
+    <div style="text-align:right">
+      <div class="muted">利好程度（主動買沽）</div>
+      <div class="meter" style="width:160px" id="bullMeter">
+        <span class="active"></span><span></span><span></span><span></span><span></span>
+      </div>
     </div>
   </header>
 
-  <!-- Summary 總覽 -->
-  <div class="grid">
-    <div class="card col-2"><div class="kpi-label">總掃描數</div><div class="kpi-value" id="sumTotal">403</div></div>
-    <div class="card col-2"><div class="kpi-label">Clean 乾淨</div><div class="kpi-value up" id="sumClean">258</div></div>
-    <div class="card col-2"><div class="kpi-label">S2 / RS Setup</div><div class="kpi-value" id="sumRs">33</div></div>
-    <div class="card col-2"><div class="kpi-label">Resonance 共振</div><div class="kpi-value" id="sumRes">4</div></div>
-    <div class="card col-2"><div class="kpi-label">SA 訊號</div><div class="kpi-value" id="sumSa">4</div></div>
-    <div class="card col-2"><div class="kpi-label">Warn 警示</div><div class="kpi-value down" id="sumWarn">145</div></div>
-  </div>
-
-  <!-- 選中個股的大戶／機構／北水／散戶拆解 -->
+  <!-- 核心 KPI -->
   <div class="grid">
     <div class="card col-3">
-      <div class="kpi-label">主力佔比 (mainPct)</div>
-      <div class="kpi-value" id="kpiMain">+3.35%</div>
-      <div class="muted" id="kpiCr10">CR10: 88.50 (-0.015)</div>
+      <div class="kpi-label">今日淨買入</div>
+      <div class="kpi-value up" id="netInflow">+1,528 萬</div>
+      <div class="kpi-sub muted" id="netDiff">比上日：+42.42 萬</div>
     </div>
     <div class="card col-3">
-      <div class="kpi-label">機構淨流 (instNet)</div>
-      <div class="kpi-value" id="kpiInst">-1,633 萬</div>
-      <div class="muted">CCASS 機構資金動向</div>
+      <div class="kpi-label">5 天平均淨買入</div>
+      <div class="kpi-value" id="avg5d">+2,211.7 萬</div>
+      <div class="kpi-sub" id="avg5dNote"><span class="tag tag-warn">低於 5 日均值</span></div>
     </div>
     <div class="card col-3">
-      <div class="kpi-label">北水淨流 (southNet)</div>
-      <div class="kpi-value" id="kpiSouth">+1,239 萬</div>
-      <div class="muted">港股通承接力</div>
+      <div class="kpi-label">加權平均價 (VWAP 參考)</div>
+      <div class="kpi-value" id="vwapVal">6.216</div>
+      <div class="kpi-sub" id="vwapNote"><span class="tag tag-down">現價低於均價 -0.016</span></div>
     </div>
     <div class="card col-3">
-      <div class="kpi-label">散戶淨流 (retailNet)</div>
-      <div class="kpi-value" id="kpiRetail">+797 萬</div>
-      <div class="muted">需防反向派發</div>
+      <div class="kpi-label">主動買沽比率</div>
+      <div class="kpi-value" id="buySellRatio">53 : 47</div>
+      <div class="kpi-sub" id="structureTag"><span class="tag tag-warn">散戶推升／大戶對倒</span></div>
     </div>
   </div>
 
-  <!-- 圖表 -->
+  <!-- 圖表與分層資金表 -->
   <div class="grid">
-    <div class="card col-6">
-      <h2>選中個股：機構 / 北水 / 散戶淨流（萬）</h2>
-      <div class="chart-wrap"><canvas id="flowBarChart"></canvas></div>
-    </div>
-    <div class="card col-6">
-      <h2>主動買沽分層對照（可結合盤口截圖微調）</h2>
-      <div class="chart-wrap"><canvas id="tierBarChart"></canvas></div>
-    </div>
-  </div>
-
-  <!-- 篩選與 403 股掃描表 -->
-  <div class="card col-12" style="margin-bottom:14px;">
-    <h2>
-      <span>港股通大戶 × CCASS 掃描表（點擊任一行切換圖表）</span>
-      <span class="muted" id="fetchStatus">正在嘗試同步 data/latest.json...</span>
-    </h2>
-    <div class="nav-bar">
-      <div class="btn-group">
-        <button class="pill active" onclick="setFilter('all', this)">全部</button>
-        <button class="pill" onclick="setFilter('s2', this)">S2 趨勢</button>
-        <button class="pill" onclick="setFilter('mainIn', this)">主力淨買入</button>
-        <button class="pill" onclick="setFilter('southIn', this)">北水淨買</button>
-        <button class="pill" onclick="setFilter('retailOut', this)">散戶減持</button>
-        <button class="pill" onclick="setFilter('clean', this)">Clean</button>
-      </div>
-      <div class="btn-group">
-        <input id="searchInput" placeholder="搜尋代碼 / 名稱 / 板塊" oninput="renderTable()" style="width:190px;" />
-        <select id="sortSelect" onchange="renderTable()">
-          <option value="score">排序：分數 (高→低)</option>
-          <option value="mainPct">排序：主力% (高→低)</option>
-          <option value="southNet">排序：北水淨流 (高→低)</option>
-          <option value="instNet">排序：機構淨流 (高→低)</option>
-          <option value="cr10">排序：CR10 集中度</option>
-        </select>
+    <div class="card col-4">
+      <h2>分層主動買沽佔比</h2>
+      <div class="chart-wrap">
+        <canvas id="donutChart"></canvas>
       </div>
     </div>
-    <div class="table-wrap">
+    <div class="card col-4">
+      <h2>各層級買賣差額 (買 - 沽 %)</h2>
+      <div class="chart-wrap">
+        <canvas id="diffChart"></canvas>
+      </div>
+    </div>
+    <div class="card col-4">
+      <h2>分層資金明細</h2>
       <table>
         <thead>
           <tr>
-            <th>代碼</th>
-            <th>名稱</th>
-            <th>板塊</th>
-            <th>現價</th>
-            <th>5日%</th>
-            <th>Stage</th>
-            <th>MRS</th>
-            <th>主力%</th>
-            <th>CR10</th>
-            <th>機構淨流</th>
-            <th>北水淨流</th>
-            <th>散戶淨流</th>
-            <th>分數</th>
-            <th>標籤</th>
+            <th>層級</th>
+            <th>買入</th>
+            <th>沽出</th>
+            <th>差額</th>
           </tr>
         </thead>
-        <tbody id="rowsBody"></tbody>
+        <tbody id="tierTableBody"></tbody>
       </table>
+      <div class="muted" style="margin-top:10px; font-size:0.8rem;" id="tierSummary"></div>
     </div>
   </div>
 
-  <!-- 內嵌 hk-ccass-dashboard2 -->
-  <div class="card col-12">
-    <h2>hk-ccass-dashboard2 即時視圖</h2>
-    <div class="iframe-wrap">
-      <iframe src="https://gtong814.github.io/hk-ccass-dashboard2/" title="hk-ccass-dashboard2"></iframe>
+  <!-- 三維度交叉確認 -->
+  <div class="grid">
+    <div class="card col-4">
+      <h2>1. CCASS 持倉集中度</h2>
+      <div class="signal-box">
+        <div class="signal-header">
+          <span>前 5 / 前 10 經紀集中度</span>
+          <span class="tag tag-warn" id="ccassTag">待對照</span>
+        </div>
+        <div class="muted" id="ccassText">
+          今日盤口顯示「大戶」主動沽出 8.1% 高於買入 1.8%（差額 -6.3%）。需檢查外資／主要券商近 5 日是否同步減倉，或僅屬單日換手。
+        </div>
+      </div>
     </div>
+    <div class="card col-4">
+      <h2>2. 北水（港股通）流向</h2>
+      <div class="signal-box">
+        <div class="signal-header">
+          <span>A00003 / A00004 動向</span>
+          <span class="tag tag-up" id="southboundTag">追蹤中</span>
+        </div>
+        <div class="muted" id="southboundText">
+          若淨買入 1,528 萬主要來自散戶（差額 +8.0%），建議確認北水當日是否持續淨流入以提供承接。
+        </div>
+      </div>
+    </div>
+    <div class="card col-4">
+      <h2>3. 日線／週線趨勢結構</h2>
+      <div class="signal-box">
+        <div class="signal-header">
+          <span>均線與關鍵價位 (6.216)</span>
+          <span class="tag tag-warn" id="trendTag">關鍵位下方</span>
+        </div>
+        <div class="muted" id="trendText">
+          現價 6.200 貼近當日加權平均價 6.216。短線留意能否放量企穩 6.216 並超越 5 日淨流入均值 (+2,211.7 萬)。
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 快速更新數據面板 -->
+  <div class="card col-12">
+    <h2>手動更新截圖數據（即時重繪圖表）</h2>
+    <div class="form-grid">
+      <div><label>股價</label><input type="number" step="0.001" id="inPrice" value="6.200" /></div>
+      <div><label>加權均價</label><input type="number" step="0.001" id="inVwap" value="6.216" /></div>
+      <div><label>淨買入(萬)</label><input type="number" step="1" id="inNet" value="1528" /></div>
+      <div><label>5日均(萬)</label><input type="number" step="0.1" id="inAvg5" value="2211.7" /></div>
+      <div><label>特大戶買%</label><input type="number" step="0.1" id="inXLB" value="2.7" /></div>
+      <div><label>特大戶沽%</label><input type="number" step="0.1" id="inXLS" value="1.9" /></div>
+      <div><label>大戶買%</label><input type="number" step="0.1" id="inLB" value="1.8" /></div>
+      <div><label>大戶沽%</label><input type="number" step="0.1" id="inLS" value="8.1" /></div>
+      <div><label>中戶買%</label><input type="number" step="0.1" id="inMB" value="8.2" /></div>
+      <div><label>中戶沽%</label><input type="number" step="0.1" id="inMS" value="5.0" /></div>
+      <div><label>散戶買%</label><input type="number" step="0.1" id="inSB" value="40.2" /></div>
+      <div><label>散戶沽%</label><input type="number" step="0.1" id="inSS" value="32.2" /></div>
+    </div>
+    <button onclick="applyManualUpdate()">更新 Dashboard</button>
   </div>
 </div>
 
 <script>
-  // 內建你貼上的 latest.json 作為預設示範（若遠端 data/latest.json 可讀會自動覆蓋）
-  let dataset = {"updated_at":"2026-12-18 00:33:42 HKT","summary":{"total":403,"clean":258,"sa":4,"resonance":4,"rssetup":33,"other":225,"warn":145},"rows":[{"code":"00700","name":"騰訊控股","sector":"科技／遊戲","price":342.4,"chg5d":-1.496,"stop":334.2,"stopPct":-2.4,"mrs":-6.2707,"mrsPct":"-11%","stage":"非S2","distHigh":-45.2782,"mainPct":-5.1533,"cr10":85.042,"cr10Chg":-0.0449,"instNet":-3151735,"southNet":-1368451,"retailNet":1466198,"score":30,"grade":"C","tags":[],"flags":{"rssetup":0,"resonance":0,"sa":0,"warn":1,"other":0,"signal":0,"cr10":0,"clean":0}},{"code":"09988","name":"阿里巴巴-W","sector":"科技／電商","price":82.1,"chg5d":-4.3124,"stop":80.3,"stopPct":-2.2,"mrs":-9.5368,"mrsPct":"-13%","stage":"非S2","distHigh":-52.627,"mainPct":-3.6539,"cr10":85.0164,"cr10Chg":-0.1294,"instNet":-10853056,"southNet":-4166407,"retailNet":4464007,"score":30,"grade":"C","tags":[],"flags":{"warn":1,"clean":0}},{"code":"03690","name":"美團-W","sector":"本地生活","price":68.95,"chg5d":2.6042,"stop":63.0,"stopPct":-8.6,"mrs":3.6696,"mrsPct":"+5%","stage":"非S2","distHigh":-35.0141,"mainPct":-1.809,"cr10":85.4957,"cr10Chg":0.0781,"instNet":7770822,"southNet":5347662,"retailNet":-3437783,"score":46,"grade":"C","tags":["散戶減持","北水淨買","🚀RS跑贏2800"],"flags":{"cr10":1,"clean":1}},{"code":"01810","name":"小米集團-W","sector":"智能硬件","price":24.64,"chg5d":-0.0811,"stop":23.56,"stopPct":-4.4,"mrs":-1.1119,"mrsPct":"+5%","stage":"非S2","distHigh":-40.2232,"mainPct":-8.1844,"cr10":85.0581,"cr10Chg":-0.0024,"instNet":-18482073,"southNet":-8590132,"retailNet":9203713,"score":29,"grade":"C","tags":[],"flags":{"warn":1,"clean":0}},{"code":"09618","name":"京東集團-SW","sector":"科技／電商","price":104.5,"chg5d":0.7715,"stop":97.65,"stopPct":-6.6,"mrs":7.1094,"mrsPct":"+11%","stage":"非S2","distHigh":-19.862,"mainPct":0.3223,"cr10":86.865,"cr10Chg":0.0231,"instNet":1383922,"southNet":1036406,"retailNet":-666261,"score":46,"grade":"C","tags":["散戶減持","北水淨買","主力淨買入","🚀RS跑贏2800"],"flags":{"cr10":1,"clean":1}},{"code":"02318","name":"中國平安","sector":"金融保險","price":49.62,"chg5d":-3.7439,"stop":48.876,"stopPct":-1.5,"mrs":2.9566,"mrsPct":"+4%","stage":"非S2","distHigh":-28.6844,"mainPct":-2.0825,"cr10":85.4429,"cr10Chg":-0.1123,"instNet":-5220751,"southNet":3420312,"retailNet":2198772,"score":44,"grade":"C","tags":["北水淨買","🚀RS跑贏2800"],"flags":{"clean":1}},{"code":"01766","name":"中國中車","sector":"軌交裝備","price":5.835,"chg5d":3.5492,"stop":5.575,"stopPct":-4.5,"mrs":14.3865,"mrsPct":"+28%","stage":"S2","distHigh":-1.9328,"mainPct":1.9932,"cr10":87.2387,"cr10Chg":0.1065,"instNet":4683644,"southNet":3093802,"retailNet":-1988872,"score":55,"grade":"B","tags":["散戶減持","北水淨買","主力淨買入","🚀RS跑贏2800","📈多頭排列","逼近前高蓄勢"],"flags":{"rssetup":1,"cr10":1,"clean":1}},{"code":"02276","name":"康耐特光學","sector":"AI眼鏡","price":39.02,"chg5d":3.9979,"stop":33.52,"stopPct":-14.1,"mrs":14.5775,"mrsPct":"+9%","stage":"非S2","distHigh":-39.0985,"mainPct":4.2354,"cr10":88.6827,"cr10Chg":0.1199,"instNet":387830,"southNet":251394,"retailNet":-161610,"score":50,"grade":"B","tags":["散戶減持","北水淨買","主力淨買入","🚀RS跑贏2800"],"flags":{"cr10":1,"clean":1}},{"code":"06693","name":"赤峰黃金","sector":"黃金礦業","price":32.7,"chg5d":-5.0523,"stop":29.96,"stopPct":-8.4,"mrs":7.1555,"mrsPct":"-3%","stage":"非S2","distHigh":-29.1063,"mainPct":4.1357,"cr10":89.1092,"cr10Chg":-0.1516,"instNet":-1132271,"southNet":703054,"retailNet":451963,"score":47,"grade":"C","tags":["北水淨買","主力淨買入","🚀RS跑贏2800"],"flags":{"clean":1}},{"code":"01177","name":"中國生物製藥","sector":"醫藥生物","price":5.99,"chg5d":-0.4983,"stop":5.8,"stopPct":-3.2,"mrs":15.9878,"mrsPct":"+21%","stage":"S2","distHigh":-13.6798,"mainPct":3.3456,"cr10":88.5001,"cr10Chg":-0.015,"instNet":-16327723,"southNet":12390602,"retailNet":7965387,"score":55,"grade":"B","tags":["北水淨買","主力淨買入","🚀RS跑贏2800","📈多頭排列"],"flags":{"rssetup":1,"clean":1}},{"code":"00697","name":"首程控股","sector":"機器人／基建","price":1.375,"chg5d":8.2592,"stop":1.197,"stopPct":-12.9,"mrs":19.8696,"mrsPct":"+19%","stage":"非S2","distHigh":-37.9077,"mainPct":7.7286,"cr10":91.8348,"cr10Chg":0.2478,"instNet":3841605,"southNet":2114650,"retailNet":-1359418,"score":54,"grade":"B","tags":["散戶減持","北水淨買","主力吸籌8%","🚀RS跑贏2800"],"flags":{"signal":1,"cr10":1,"clean":1}},{"code":"09880","name":"優必選","sector":"人形機器人","price":70.8,"chg5d":13.8264,"stop":58.45,"stopPct":-17.4,"mrs":11.0844,"mrsPct":"-1%","stage":"非S2","distHigh":-51.1724,"mainPct":1.3675,"cr10":87.0307,"cr10Chg":0.4148,"instNet":3474747,"southNet":1597913,"retailNet":-1027230,"score":52,"grade":"B","tags":["散戶減持","北水淨買","主力淨買入","🚀RS跑贏2800"],"flags":{"cr10":1,"clean":1}}]};
+  const state = {
+    price: 6.200, vwap: 6.216, net: 1528, avg5: 2211.7,
+    xlBuy: 2.7, xlSell: 1.9,
+    lBuy: 1.8,  lSell: 8.1,
+    mBuy: 8.2,  mSell: 5.0,
+    sBuy: 40.2, sSell: 32.2
+  };
 
-  let activeFilter = 'all';
-  let selectedCode = '01177';
-  let flowBarChart, tierBarChart;
+  let donutChart, diffChart;
 
-  const fmtWan = v => (v >= 0 ? '+' : '') + (v / 10000).toFixed(0).replace(/\B(?=(\d{3})+(?!\d))/g, ',') + ' 萬';
-  const clsVal = v => v > 0 ? 'up' : (v < 0 ? 'down' : 'muted');
+  function render() {
+    const buyTotal = +(state.xlBuy + state.lBuy + state.mBuy + state.sBuy).toFixed(1);
+    const sellTotal = +(state.xlSell + state.lSell + state.mSell + state.sSell).toFixed(1);
+    const buyRatio = Math.round((buyTotal / (buyTotal + sellTotal)) * 100);
+    const sellRatio = 100 - buyRatio;
 
-  function setFilter(f, el) {
-    activeFilter = f;
-    document.querySelectorAll('.pill').forEach(p => p.classList.remove('active'));
-    el.classList.add('active');
-    renderTable();
-  }
+    document.getElementById('priceVal').textContent = state.price.toFixed(3);
+    document.getElementById('vwapVal').textContent = state.vwap.toFixed(3);
+    document.getElementById('netInflow').textContent = (state.net >= 0 ? '+' : '') + state.net.toLocaleString() + ' 萬';
+    document.getElementById('netInflow').className = 'kpi-value ' + (state.net >= 0 ? 'up' : 'down');
+    document.getElementById('avg5d').textContent = (state.avg5 >= 0 ? '+' : '') + state.avg5.toLocaleString() + ' 萬';
+    document.getElementById('buySellRatio').textContent = `${buyRatio} : ${sellRatio}`;
 
-  function renderSummary() {
-    const s = dataset.summary || {};
-    document.getElementById('updatedAt').textContent = '更新：' + (dataset.updated_at || '-');
-    document.getElementById('sumTotal').textContent = s.total ?? dataset.rows.length;
-    document.getElementById('sumClean').textContent = s.clean ?? '-';
-    document.getElementById('sumRs').textContent = s.rssetup ?? '-';
-    document.getElementById('sumRes').textContent = s.resonance ?? '-';
-    document.getElementById('sumSa').textContent = s.sa ?? '-';
-    document.getElementById('sumWarn').textContent = s.warn ?? '-';
-  }
+    const vwapDiff = state.price - state.vwap;
+    document.getElementById('vwapNote').innerHTML = vwapDiff >= 0
+      ? `<span class="tag tag-up">現價高於均價 +${vwapDiff.toFixed(3)}</span>`
+      : `<span class="tag tag-down">現價低於均價 ${vwapDiff.toFixed(3)}</span>`;
 
-  function selectRow(code) {
-    selectedCode = code;
-    const row = dataset.rows.find(r => r.code === code);
-    if (!row) return;
+    document.getElementById('avg5dNote').innerHTML = state.net >= state.avg5
+      ? `<span class="tag tag-up">高於 5 日均值</span>`
+      : `<span class="tag tag-warn">低於 5 日均值</span>`;
 
-    document.getElementById('activeTitle').textContent = `${row.code} ${row.name}`;
-    document.getElementById('activeGrade').textContent = `Grade ${row.grade} · ${row.score}`;
-    const pEl = document.getElementById('activePrice');
-    pEl.textContent = Number(row.price).toFixed(3);
-    pEl.className = 'price ' + (row.chg5d >= 0 ? 'up' : 'down');
-    document.getElementById('activeChg5d').textContent = `5日: ${row.chg5d >= 0 ? '+' : ''}${Number(row.chg5d).toFixed(2)}%`;
-    document.getElementById('activeStop').textContent = `止損: ${row.stop} (${row.stopPct}%)`;
-    document.getElementById('activeStage').textContent = `Stage: ${row.stage}`;
-    document.getElementById('activeMrs').textContent = `MRS: ${row.mrsPct}`;
-
-    const mainEl = document.getElementById('kpiMain');
-    mainEl.textContent = (row.mainPct >= 0 ? '+' : '') + Number(row.mainPct).toFixed(2) + '%';
-    mainEl.className = 'kpi-value ' + clsVal(row.mainPct);
-    document.getElementById('kpiCr10').textContent = `CR10: ${Number(row.cr10).toFixed(2)} (${row.cr10Chg >= 0 ? '+' : ''}${row.cr10Chg})`;
-
-    const instEl = document.getElementById('kpiInst');
-    instEl.textContent = fmtWan(row.instNet);
-    instEl.className = 'kpi-value ' + clsVal(row.instNet);
-
-    const southEl = document.getElementById('kpiSouth');
-    southEl.textContent = fmtWan(row.southNet);
-    southEl.className = 'kpi-value ' + clsVal(row.southNet);
-
-    const retailEl = document.getElementById('kpiRetail');
-    retailEl.textContent = fmtWan(row.retailNet);
-    retailEl.className = 'kpi-value ' + clsVal(row.retailNet);
-
-    const vals = [row.instNet / 10000, row.southNet / 10000, row.retailNet / 10000];
-    if (flowBarChart) flowBarChart.destroy();
-    flowBarChart = new Chart(document.getElementById('flowBarChart'), {
-      type: 'bar',
-      data: {
-        labels: ['機構淨流(萬)', '北水淨流(萬)', '散戶淨流(萬)'],
-        datasets: [{ data: vals, backgroundColor: vals.map(v => v >= 0 ? '#10b981' : '#ef4444'), borderRadius: 6 }]
-      },
-      options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { x: { ticks: { color: '#cbd5e1' } }, y: { ticks: { color: '#94a3b8' }, grid: { color: '#334155' } } } }
-    });
-
-    // 以 mainPct 與 tags 推導簡化分層對照（01177 可直接對照盤口截圖）
-    const tierDiffs = [
-      row.mainPct > 0 ? +(row.mainPct * 0.4).toFixed(1) : +(row.mainPct * 0.3).toFixed(1),
-      row.mainPct > 0 ? +(row.mainPct * 0.6).toFixed(1) : +(row.mainPct * 0.7).toFixed(1),
-      row.southNet > 0 ? 3.2 : -2.0,
-      row.retailNet > 0 ? 8.0 : -6.0
+    const tiers = [
+      { name: '特大戶', b: state.xlBuy, s: state.xlSell },
+      { name: '大戶',   b: state.lBuy,  s: state.lSell },
+      { name: '中戶',   b: state.mBuy,  s: state.mSell },
+      { name: '散戶',   b: state.sBuy,  s: state.sSell }
     ];
-    if (tierBarChart) tierBarChart.destroy();
-    tierBarChart = new Chart(document.getElementById('tierBarChart'), {
-      type: 'bar',
-      data: {
-        labels: ['特大戶估算', '大戶估算', '北水承接', '散戶動向'],
-        datasets: [{ data: tierDiffs, backgroundColor: tierDiffs.map(v => v >= 0 ? '#10b981' : '#ef4444'), borderRadius: 6 }]
-      },
-      options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { x: { ticks: { color: '#cbd5e1' } }, y: { ticks: { color: '#94a3b8' }, grid: { color: '#334155' } } } }
-    });
 
-    renderTable();
-  }
-
-  function renderTable() {
-    const q = (document.getElementById('searchInput').value || '').trim().toLowerCase();
-    const sortKey = document.getElementById('sortSelect').value;
-
-    let list = dataset.rows.filter(r => {
-      if (activeFilter === 's2' && r.stage !== 'S2') return false;
-      if (activeFilter === 'mainIn' && !(r.mainPct > 0 || (r.tags || []).some(t => t.includes('主力')))) return false;
-      if (activeFilter === 'southIn' && !(r.southNet > 0 || (r.tags || []).includes('北水淨買'))) return false;
-      if (activeFilter === 'retailOut' && !(r.retailNet < 0 || (r.tags || []).includes('散戶減持'))) return false;
-      if (activeFilter === 'clean' && !(r.flags && r.flags.clean === 1)) return false;
-      if (!q) return true;
-      return `${r.code} ${r.name} ${r.sector}`.toLowerCase().includes(q);
-    });
-
-    list.sort((a, b) => (b[sortKey] ?? 0) - (a[sortKey] ?? 0));
-
-    document.getElementById('rowsBody').innerHTML = list.map(r => {
-      const tagsHtml = (r.tags || []).slice(0, 3).map(t => `<span class="tag tag-up">${t}</span>`).join('');
-      return `<tr class="${r.code === selectedCode ? 'selected' : ''}" onclick="selectRow('${r.code}')">
-        <td><strong>${r.code}</strong></td>
-        <td>${r.name}</td>
-        <td class="muted">${r.sector || ''}</td>
-        <td>${Number(r.price).toFixed(3)}</td>
-        <td class="${clsVal(r.chg5d)}">${r.chg5d >= 0 ? '+' : ''}${Number(r.chg5d).toFixed(2)}%</td>
-        <td>${r.stage === 'S2' ? '<span class="tag tag-up">S2</span>' : r.stage}</td>
-        <td class="${clsVal(r.mrs)}">${r.mrsPct || ''}</td>
-        <td class="${clsVal(r.mainPct)}">${r.mainPct >= 0 ? '+' : ''}${Number(r.mainPct).toFixed(2)}%</td>
-        <td>${Number(r.cr10).toFixed(2)}</td>
-        <td class="${clsVal(r.instNet)}">${fmtWan(r.instNet)}</td>
-        <td class="${clsVal(r.southNet)}">${fmtWan(r.southNet)}</td>
-        <td class="${clsVal(r.retailNet)}">${fmtWan(r.retailNet)}</td>
-        <td><strong>${r.score}</strong></td>
-        <td>${tagsHtml}</td>
+    const tbody = document.getElementById('tierTableBody');
+    tbody.innerHTML = tiers.map(t => {
+      const d = +(t.b - t.s).toFixed(1);
+      const cls = d > 0 ? 'up' : (d < 0 ? 'down' : 'muted');
+      const sign = d > 0 ? '+' : '';
+      return `<tr>
+        <td><strong>${t.name}</strong></td>
+        <td>${t.b.toFixed(1)}%</td>
+        <td>${t.s.toFixed(1)}%</td>
+        <td class="${cls}"><strong>${sign}${d.toFixed(1)}%</strong></td>
       </tr>`;
     }).join('');
-  }
 
-  async function syncLatestJson() {
-    const statusEl = document.getElementById('fetchStatus');
-    try {
-      const res = await fetch('https://raw.githubusercontent.com/gtong814/hk-ccass-dashboard2/main/data/latest.json?t=' + Date.now());
-      if (!res.ok) throw new Error('HTTP ' + res.status);
-      const json = await res.json();
-      if (json && Array.isArray(json.rows) && json.rows.length) {
-        dataset = json;
-        statusEl.textContent = `已同步遠端 data/latest.json（${json.rows.length} 筆）`;
-        renderSummary();
-        selectRow(json.rows.some(r => r.code === selectedCode) ? selectedCode : json.rows[0].code);
-        return;
+    const lDiff = +(state.lBuy - state.lSell).toFixed(1);
+    const sDiff = +(state.sBuy - state.sSell).toFixed(1);
+    document.getElementById('tierSummary').textContent =
+      lDiff < -2 && sDiff > 2
+        ? '盤面特徵：散戶/中戶推升，大戶趁高派發對倒。'
+        : (lDiff > 2 ? '盤面特徵：大戶資金主動承接偏強。' : '盤面特徵：各層級資金分歧不明顯。');
+
+    const donutData = [state.xlBuy, state.lBuy, state.mBuy, state.sBuy, state.sSell, state.mSell, state.lSell, state.xlSell];
+    const diffData = tiers.map(t => +(t.b - t.s).toFixed(1));
+
+    if (donutChart) donutChart.destroy();
+    donutChart = new Chart(document.getElementById('donutChart'), {
+      type: 'doughnut',
+      data: {
+        labels: ['特大戶買','大戶買','中戶買','散戶買','散戶沽','中戶沽','大戶沽','特大戶沽'],
+        datasets: [{
+          data: donutData,
+          backgroundColor: ['#047857','#10b981','#34d399','#a7f3d0','#fecaca','#f87171','#ef4444','#991b1b'],
+          borderWidth: 1, borderColor: '#1e293b'
+        }]
+      },
+      options: {
+        responsive: true, maintainAspectRatio: false,
+        plugins: { legend: { position: 'bottom', labels: { color: '#cbd5e1', boxWidth: 10, font: { size: 11 } } } },
+        cutout: '62%'
       }
-      throw new Error('格式不符');
-    } catch {
-      statusEl.textContent = '使用內建 JSON 示範（若同源部署可改讀 ./data/latest.json）';
-    }
+    });
+
+    if (diffChart) diffChart.destroy();
+    diffChart = new Chart(document.getElementById('diffChart'), {
+      type: 'bar',
+      data: {
+        labels: ['特大戶','大戶','中戶','散戶'],
+        datasets: [{
+          label: '買 - 沽 (%)',
+          data: diffData,
+          backgroundColor: diffData.map(v => v >= 0 ? '#10b981' : '#ef4444'),
+          borderRadius: 6
+        }]
+      },
+      options: {
+        responsive: true, maintainAspectRatio: false,
+        scales: {
+          x: { ticks: { color: '#cbd5e1' }, grid: { display: false } },
+          y: { ticks: { color: '#94a3b8' }, grid: { color: '#334155' } }
+        },
+        plugins: { legend: { display: false } }
+      }
+    });
   }
 
-  renderSummary();
-  selectRow('01177');
-  syncLatestJson();
+  function applyManualUpdate() {
+    state.price = parseFloat(document.getElementById('inPrice').value) || 0;
+    state.vwap  = parseFloat(document.getElementById('inVwap').value)  || 0;
+    state.net   = parseFloat(document.getElementById('inNet').value)   || 0;
+    state.avg5  = parseFloat(document.getElementById('inAvg5').value)  || 0;
+    state.xlBuy = parseFloat(document.getElementById('inXLB').value)   || 0;
+    state.xlSell= parseFloat(document.getElementById('inXLS').value)   || 0;
+    state.lBuy  = parseFloat(document.getElementById('inLB').value)    || 0;
+    state.lSell = parseFloat(document.getElementById('inLS').value)    || 0;
+    state.mBuy  = parseFloat(document.getElementById('inMB').value)    || 0;
+    state.mSell = parseFloat(document.getElementById('inMS').value)    || 0;
+    state.sBuy  = parseFloat(document.getElementById('inSB').value)    || 0;
+    state.sSell = parseFloat(document.getElementById('inSS').value)    || 0;
+    render();
+  }
+
+  render();
 </script>
 </body>
 </html>
