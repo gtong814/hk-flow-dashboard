@@ -1,35 +1,35 @@
 {
-  "updated_at": "2026-12-22 01:51:58 HKT",
+  "updated_at": "2026-12-22 15:52:54 HKT",
   "stocks": {
     "01177": {
       "name": "中國生物製藥",
-      "price": 6.33,
-      "prev_close": 6.2,
-      "priceChgText": "+0.130 (+2.10%)"
+      "price": 6.32,
+      "prev_close": 6.33,
+      "priceChgText": "-0.010 (-0.16%)"
     },
     "00700": {
       "name": "騰訊控股",
-      "price": 349.4,
-      "prev_close": 341.0,
-      "priceChgText": "+8.400 (+2.46%)"
+      "price": 344.4,
+      "prev_close": 349.4,
+      "priceChgText": "-5.000 (-1.43%)"
     },
     "09988": {
       "name": "阿里巴巴-W",
-      "price": 84.45,
-      "prev_close": 81.45,
-      "priceChgText": "+3.000 (+3.68%)"
+      "price": 81.55,
+      "prev_close": 84.45,
+      "priceChgText": "-2.900 (-3.43%)"
     },
     "00697": {
       "name": "首程控股",
-      "price": 1.405,
-      "prev_close": 1.365,
-      "priceChgText": "+0.040 (+2.93%)"
+      "price": 1.395,
+      "prev_close": 1.405,
+      "priceChgText": "-0.010 (-0.71%)"
     },
     "06693": {
       "name": "赤峰黃金",
-      "price": 31.72,
-      "prev_close": 34.0,
-      "priceChgText": "-2.280 (-6.71%)"
+      "price": 30.78,
+      "prev_close": 31.72,
+      "priceChgText": "-0.940 (-2.96%)"
     }
   }
 }
