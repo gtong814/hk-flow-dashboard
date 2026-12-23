@@ -16,6 +16,11 @@ STOCKS = {
 HKT = timezone(timedelta(hours=8))
 HEADERS = {"User-Agent": "Mozilla/5.0"}
 
+RADAR_FLOWS_URL = "https://gtong814.github.io/hk-breakout-resonance-dashboard/data/radar_flows.json"
+CCASS_SUMMARY_URL = "https://gtong814.github.io/hk-ccass-alert/data/history_summary.json"
+LATEST_CCASS_URL = "https://gtong814.github.io/hk-ccass-dashboard2/data/latest.json"
+
+
 def fetch_via_tencent(codes):
     result = {}
     q_list = ",".join(f"r_hk{c}" for c in codes)
@@ -47,11 +52,47 @@ def fetch_via_tencent(codes):
     return result
 
 
-def fetch_capital_flows(codes):
-    """
-    抓取北水（南向港股通）與外資（代理口徑／主力資金）5日及20日淨流入。
-    單位：萬港元（若無資料則回傳 None，避免影響報價更新）。
-    """
+def safe_get_json(url):
+    try:
+        r = requests.get(url, headers=HEADERS, timeout=15)
+        if r.status_code == 200:
+            return r.json()
+    except Exception as e:
+        print(f"[WARN] 無法讀取 {url}: {e}")
+    return None
+
+
+def _pick_num(d, keys):
+    if not isinstance(d, dict):
+        return None
+    for k in keys:
+        v = d.get(k)
+        if isinstance(v, (int, float)):
+            return v
+    return None
+
+
+def _extract_stock_map(payload):
+    if not isinstance(payload, dict):
+        return {}
+    stocks = payload.get("stocks")
+    if isinstance(stocks, dict):
+        return stocks
+    data = payload.get("data")
+    if isinstance(data, dict):
+        return data
+    if isinstance(data, list):
+        out = {}
+        for row in data:
+            if isinstance(row, dict):
+                raw_code = str(row.get("code") or row.get("symbol") or "").replace(".HK", "").zfill(5)
+                if raw_code.isdigit():
+                    out[raw_code] = row
+        return out
+    return {}
+
+
+def fetch_external_flows(codes):
     flows = {
         c: {
             "north_flow_5d": None,
@@ -62,26 +103,36 @@ def fetch_capital_flows(codes):
         for c in codes
     }
 
-    # --- 1. 這裡可填入你的北水 (HKEX / CCASS / Eastmoney) API ---
-    # 範例：若你已經有 local JSON 或爬蟲函式，直接填入數值（萬港元）
-    # try:
-    #     for code in codes:
-    #         r = requests.get(f"YOUR_NORTH_FLOW_API?code={code}", headers=HEADERS, timeout=10)
-    #         data = r.json()
-    #         flows[code]["north_flow_5d"] = data.get("net_5d")
-    #         flows[code]["north_flow_20d"] = data.get("net_20d")
-    # except Exception as e:
-    #     print(f"[WARN] 北水資料抓取失敗: {e}")
+    sources = [
+        safe_get_json(RADAR_FLOWS_URL),
+        safe_get_json(CCASS_SUMMARY_URL),
+        safe_get_json(LATEST_CCASS_URL),
+    ]
 
-    # --- 2. 這裡可填入你的外資 (CCASS 外資託管行變動) API ---
-    # try:
-    #     for code in codes:
-    #         r = requests.get(f"YOUR_FOREIGN_FLOW_API?code={code}", headers=HEADERS, timeout=10)
-    #         data = r.json()
-    #         flows[code]["foreign_flow_5d"] = data.get("net_5d")
-    #         flows[code]["foreign_flow_20d"] = data.get("net_20d")
-    # except Exception as e:
-    #     print(f"[WARN] 外資資料抓取失敗: {e}")
+    for payload in sources:
+        items = _extract_stock_map(payload)
+        if not items:
+            continue
+        for c in codes:
+            item = items.get(c) or items.get(f"{c}.HK") or items.get(c.lstrip("0"))
+            if not isinstance(item, dict):
+                continue
+            if flows[c]["north_flow_5d"] is None:
+                flows[c]["north_flow_5d"] = _pick_num(
+                    item, ["north_flow_5d", "flow_5d", "sb_flow_5d", "sb_chg_5d", "southbound_5d"]
+                )
+            if flows[c]["north_flow_20d"] is None:
+                flows[c]["north_flow_20d"] = _pick_num(
+                    item, ["north_flow_20d", "flow_20d", "sb_flow_20d", "sb_chg_20d", "southbound_20d"]
+                )
+            if flows[c]["foreign_flow_5d"] is None:
+                flows[c]["foreign_flow_5d"] = _pick_num(
+                    item, ["foreign_flow_5d", "fg_flow_5d", "foreign_chg_5d"]
+                )
+            if flows[c]["foreign_flow_20d"] is None:
+                flows[c]["foreign_flow_20d"] = _pick_num(
+                    item, ["foreign_flow_20d", "fg_flow_20d", "foreign_chg_20d"]
+                )
 
     return flows
 
@@ -89,20 +140,18 @@ def fetch_capital_flows(codes):
 def fetch_all():
     codes = list(STOCKS.keys())
     quotes = fetch_via_tencent(codes)
-    flows = fetch_capital_flows(codes)
+    flows = fetch_external_flows(codes)
 
     stocks_out = {}
     for code in codes:
         if code not in quotes:
             continue
-        stock_data = {
+        stocks_out[code] = {
             "name": STOCKS[code],
             **quotes[code],
             **flows.get(code, {}),
         }
-        stocks_out[code] = stock_data
 
-    # 彙總大市層級（只加總有數值的項目）
     north_5d_vals = [v["north_flow_5d"] for v in stocks_out.values() if v.get("north_flow_5d") is not None]
     foreign_5d_vals = [v["foreign_flow_5d"] for v in stocks_out.values() if v.get("foreign_flow_5d") is not None]
     dual_inflow_count = sum(
