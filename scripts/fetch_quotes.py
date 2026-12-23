@@ -16,9 +16,9 @@ STOCKS = {
 HKT = timezone(timedelta(hours=8))
 HEADERS = {"User-Agent": "Mozilla/5.0"}
 
-RADAR_FLOWS_URL = "https://gtong814.github.io/hk-breakout-resonance-dashboard/data/radar_flows.json"
-CCASS_SUMMARY_URL = "https://gtong814.github.io/hk-ccass-alert/data/history_summary.json"
-LATEST_CCASS_URL = "https://gtong814.github.io/hk-ccass-dashboard2/data/latest.json"
+CCASS_LATEST_RAW_URL = (
+    "https://raw.githubusercontent.com/gtong814/hk-ccass-dashboard2/refs/heads/main/data/latest.json"
+)
 
 
 def fetch_via_tencent(codes):
@@ -52,87 +52,57 @@ def fetch_via_tencent(codes):
     return result
 
 
-def safe_get_json(url):
-    try:
-        r = requests.get(url, headers=HEADERS, timeout=15)
-        if r.status_code == 200:
-            return r.json()
-    except Exception as e:
-        print(f"[WARN] 無法讀取 {url}: {e}")
-    return None
-
-
-def _pick_num(d, keys):
-    if not isinstance(d, dict):
-        return None
-    for k in keys:
-        v = d.get(k)
-        if isinstance(v, (int, float)):
-            return v
-    return None
-
-
-def _extract_stock_map(payload):
-    if not isinstance(payload, dict):
-        return {}
-    stocks = payload.get("stocks")
-    if isinstance(stocks, dict):
-        return stocks
-    data = payload.get("data")
-    if isinstance(data, dict):
-        return data
-    if isinstance(data, list):
-        out = {}
-        for row in data:
-            if isinstance(row, dict):
-                raw_code = str(row.get("code") or row.get("symbol") or "").replace(".HK", "").zfill(5)
-                if raw_code.isdigit():
-                    out[raw_code] = row
-        return out
-    return {}
-
-
-def fetch_external_flows(codes):
+def fetch_ccass_rows_flows(codes):
     flows = {
         c: {
             "north_flow_5d": None,
             "north_flow_20d": None,
             "foreign_flow_5d": None,
             "foreign_flow_20d": None,
+            "main_pct": None,
+            "flow_source": None,
         }
         for c in codes
     }
 
-    sources = [
-        safe_get_json(RADAR_FLOWS_URL),
-        safe_get_json(CCASS_SUMMARY_URL),
-        safe_get_json(LATEST_CCASS_URL),
-    ]
+    try:
+        r = requests.get(CCASS_LATEST_RAW_URL, headers=HEADERS, timeout=20)
+        r.raise_for_status()
+        payload = r.json()
+        rows = payload.get("rows") if isinstance(payload, dict) else []
+        if not isinstance(rows, list):
+            return flows
 
-    for payload in sources:
-        items = _extract_stock_map(payload)
-        if not items:
-            continue
-        for c in codes:
-            item = items.get(c) or items.get(f"{c}.HK") or items.get(c.lstrip("0"))
-            if not isinstance(item, dict):
+        row_map = {}
+        for row in rows:
+            if not isinstance(row, dict):
                 continue
-            if flows[c]["north_flow_5d"] is None:
-                flows[c]["north_flow_5d"] = _pick_num(
-                    item, ["north_flow_5d", "flow_5d", "sb_flow_5d", "sb_chg_5d", "southbound_5d"]
-                )
-            if flows[c]["north_flow_20d"] is None:
-                flows[c]["north_flow_20d"] = _pick_num(
-                    item, ["north_flow_20d", "flow_20d", "sb_flow_20d", "sb_chg_20d", "southbound_20d"]
-                )
-            if flows[c]["foreign_flow_5d"] is None:
-                flows[c]["foreign_flow_5d"] = _pick_num(
-                    item, ["foreign_flow_5d", "fg_flow_5d", "foreign_chg_5d"]
-                )
-            if flows[c]["foreign_flow_20d"] is None:
-                flows[c]["foreign_flow_20d"] = _pick_num(
-                    item, ["foreign_flow_20d", "fg_flow_20d", "foreign_chg_20d"]
-                )
+            raw_code = str(row.get("code") or "").replace(".HK", "").strip().zfill(5)
+            if raw_code:
+                row_map[raw_code] = row
+
+        for c in codes:
+            row = row_map.get(c)
+            if not row:
+                continue
+            south_net = row.get("southNet")
+            inst_net = row.get("instNet")
+            main_pct = row.get("mainPct")
+
+            # 轉成「萬」為單位（若原本已是較小數值則保留）
+            north_wan = round(float(south_net) / 10000, 2) if isinstance(south_net, (int, float)) else None
+            foreign_wan = round(float(inst_net) / 10000, 2) if isinstance(inst_net, (int, float)) else None
+
+            flows[c] = {
+                "north_flow_5d": north_wan,
+                "north_flow_20d": None,
+                "foreign_flow_5d": foreign_wan,
+                "foreign_flow_20d": None,
+                "main_pct": round(float(main_pct), 2) if isinstance(main_pct, (int, float)) else None,
+                "flow_source": "hk-ccass-dashboard2/rows",
+            }
+    except Exception as e:
+        print(f"[WARN] 讀取 CCASS rows 失敗: {e}")
 
     return flows
 
@@ -140,7 +110,7 @@ def fetch_external_flows(codes):
 def fetch_all():
     codes = list(STOCKS.keys())
     quotes = fetch_via_tencent(codes)
-    flows = fetch_external_flows(codes)
+    flows = fetch_ccass_rows_flows(codes)
 
     stocks_out = {}
     for code in codes:
@@ -152,8 +122,8 @@ def fetch_all():
             **flows.get(code, {}),
         }
 
-    north_5d_vals = [v["north_flow_5d"] for v in stocks_out.values() if v.get("north_flow_5d") is not None]
-    foreign_5d_vals = [v["foreign_flow_5d"] for v in stocks_out.values() if v.get("foreign_flow_5d") is not None]
+    north_vals = [v["north_flow_5d"] for v in stocks_out.values() if v.get("north_flow_5d") is not None]
+    foreign_vals = [v["foreign_flow_5d"] for v in stocks_out.values() if v.get("foreign_flow_5d") is not None]
     dual_inflow_count = sum(
         1 for v in stocks_out.values()
         if (v.get("north_flow_5d") or 0) > 0 and (v.get("foreign_flow_5d") or 0) > 0
@@ -162,8 +132,8 @@ def fetch_all():
     out = {
         "updated_at": datetime.now(HKT).strftime("%Y-%m-%d %H:%M:%S HKT"),
         "summary": {
-            "north_flow_5d_total": round(sum(north_5d_vals), 2) if north_5d_vals else None,
-            "foreign_flow_5d_total": round(sum(foreign_5d_vals), 2) if foreign_5d_vals else None,
+            "north_flow_5d_total": round(sum(north_vals), 2) if north_vals else None,
+            "foreign_flow_5d_total": round(sum(foreign_vals), 2) if foreign_vals else None,
             "dual_inflow_count": dual_inflow_count,
         },
         "stocks": stocks_out,
