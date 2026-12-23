@@ -613,12 +613,16 @@
     renderCompareTable();
   }
 
-  function renderCompareTable() {
+    function renderCompareTable() {
     let rows = Object.values(stocksMap).map(s => {
       const m = getStockMetrics(s);
       return {
-        stock: s, net: s.state.net, top5: s.ccassState.top5,
-        sbChg: m.sbDisp.val, fgChg: m.fgDisp.val, dualChg: m.dualDisp.val,
+        stock: s,
+        net: Number(s.state.net) || 0,
+        top5: s.ccassState.top5,
+        sbChg: m.sbDisp.val,
+        fgChg: m.fgDisp.val,
+        dualChg: m.dualDisp.val,
         rsVal: (typeof s.state.rsVal === 'number') ? s.state.rsVal : -999,
         metrics: m
       };
@@ -638,13 +642,14 @@
 
     if (compareSort.key) rows.sort((a, b) => (a[compareSort.key] - b[compareSort.key]) * compareSort.dir);
 
-    document.getElementById('compareTableBody').innerHTML = rows.map(({ stock: s, metrics: m }) => {
+    document.getElementById('compareTableBody').innerHTML = rows.map(({ stock: s, net, metrics: m }) => {
       const isActive = s.code === currentCode;
       const isNegChg = (s.priceChgText || '').trim().startsWith('-');
-      const netCls = !m.hasFlowData ? 'muted' : (s.state.net >= 0 ? 'up' : 'down');
-      const vsAvg5 = !m.hasFlowData
+      const hasNet = net !== 0 || (s.state.avg5 && s.state.avg5 !== 0);
+      const netCls = !hasNet ? 'muted' : (net >= 0 ? 'up' : 'down');
+      const vsAvg5 = !hasNet
         ? `<span class="tag tag-blue">待輸入</span>`
-        : (s.state.net >= s.state.avg5 ? `<span class="tag tag-up">高於均值</span>` : `<span class="tag tag-warn">低於均值</span>`);
+        : (net >= (s.state.avg5 || 0) ? `<span class="tag tag-up">高於均值</span>` : `<span class="tag tag-warn">低於均值</span>`);
       const vwapCell = m.hasVwap
         ? `<td class="${m.vwapDiff >= 0 ? 'up' : 'down'}">${fmtSign(m.vwapDiff, 3, '')}</td>`
         : `<td class="muted">未設 VWAP</td>`;
@@ -653,17 +658,17 @@
       const rsCls = (typeof s.state.rsVal === 'number') ? (s.state.rsVal >= 0 ? 'up' : 'down') : 'muted';
 
       let signalTag = `<span class="tag tag-warn">分歧觀望</span>`;
-      if (!m.hasFlowData && s.ccassState.top5 === 0 && m.sbDisp.text === '-') signalTag = `<span class="tag tag-blue">待同步</span>`;
+      if (!hasNet && s.ccassState.top5 === 0 && m.sbDisp.text === '-') signalTag = `<span class="tag tag-blue">待同步</span>`;
       else if (m.sbDisp.val > 0 && m.fgDisp.val > 0) signalTag = `<span class="tag tag-up">外資+北水雙共振</span>`;
       else if (m.sbDisp.val < 0 && m.fgDisp.val < 0) signalTag = `<span class="tag tag-down">外資+北水雙流出</span>`;
-      else if (m.sbDisp.val > 0 && s.state.net > 0) signalTag = `<span class="tag tag-up">資金北水共振</span>`;
+      else if (m.sbDisp.val > 0 && net > 0) signalTag = `<span class="tag tag-up">資金北水共振</span>`;
       else if (m.lDiff < -2 && m.sDiff > 2) signalTag = `<span class="tag tag-down">大戶派發／散戶接</span>`;
 
       return `<tr class="compare-row ${isActive ? 'active-row' : ''}" onclick="switchStock('${s.code}')">
         <td><strong>${s.code}</strong> <span class="muted">${s.name}</span></td>
         <td class="${s.state.price === 0 ? 'muted' : (isNegChg ? 'down' : 'up')}"><strong>${s.state.price.toFixed(3)}</strong> <span class="muted">${s.priceChgText || ''}</span></td>
         ${vwapCell}
-        <td class="${netCls}"><strong>${s.state.net >= 0 ? '+' : ''}${s.state.net.toLocaleString()} 萬</strong></td>
+        <td class="${netCls}"><strong>${net >= 0 ? '+' : ''}${net.toLocaleString()} 萬</strong></td>
         <td>${vsAvg5}</td>
         <td>${m.buyRatio} : ${m.sellRatio}</td>
         <td><strong>${s.ccassState.top5.toFixed(2)}%</strong></td>
