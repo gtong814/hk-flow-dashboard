@@ -137,7 +137,10 @@
   <div class="card compare-card">
     <h2>
       <span>📊 自選股資金流 &amp; CCASS 橫向對照表</span>
-      <span class="muted" style="font-size:0.78rem;">優先顯示 quotes.json（萬），無資料時顯示 CCASS 變動（%）</span>
+      <span style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+        <span class="muted" style="font-size:0.78rem;">優先顯示 quotes.json（萬），無資料時顯示 CCASS 變動（%）</span>
+        <button class="btn-sync" style="padding:3px 10px; font-size:0.76rem;" onclick="exportCompareCsv()">⬇ 匯出 CSV</button>
+      </span>
     </h2>
     <div class="table-scroll">
       <table>
@@ -153,6 +156,8 @@
             <th><button class="sort-btn" id="sort-sbChg" onclick="setCompareSort('sbChg')">北水 5日流向 ↕</button></th>
             <th><button class="sort-btn" id="sort-fgChg" onclick="setCompareSort('fgChg')">外資 5日流向 ↕</button></th>
             <th><button class="sort-btn" id="sort-dualChg" onclick="setCompareSort('dualChg')">外資+北水共振 ↕</button></th>
+            <th><button class="sort-btn" id="sort-rsVal" onclick="setCompareSort('rsVal')">RS 動能 ↕</button></th>
+            <th>技術訊號</th>
             <th>籌碼訊號</th>
           </tr>
         </thead>
@@ -355,6 +360,7 @@
       state: {
         price: 0.000, vwap: 0.000, net: 0, avg5: 0.0,
         northFlow5d: null, northFlow20d: null, foreignFlow5d: null, foreignFlow20d: null,
+        signal: '數據不足', rsVal: null, macroBull: false, resonance: false,
         xlBuy: 0.0, xlSell: 0.0, lBuy: 0.0, lSell: 0.0,
         mBuy: 0.0, mSell: 0.0, sBuy: 50.0, sSell: 50.0
       },
@@ -377,6 +383,7 @@
       state: {
         price: 6.200, vwap: 6.216, net: 1528, avg5: 2211.7,
         northFlow5d: null, northFlow20d: null, foreignFlow5d: null, foreignFlow20d: null,
+        signal: '數據不足', rsVal: null, macroBull: false, resonance: false,
         xlBuy: 2.7, xlSell: 1.9, lBuy: 1.8, lSell: 8.1, mBuy: 8.2, mSell: 5.0, sBuy: 40.2, sSell: 32.2
       },
       ccassState: {
@@ -401,6 +408,7 @@
       state: {
         price: 0.000, vwap: 0.000, net: 0, avg5: 0.0,
         northFlow5d: null, northFlow20d: null, foreignFlow5d: null, foreignFlow20d: null,
+        signal: '數據不足', rsVal: null, macroBull: false, resonance: false,
         xlBuy: 0.0, xlSell: 0.0, lBuy: 0.0, lSell: 0.0, mBuy: 0.0, mSell: 0.0, sBuy: 50.0, sSell: 50.0
       },
       ccassState: {
@@ -439,6 +447,19 @@
       return { text: `${sign}${jsonVal.toFixed(0)}萬`, val: jsonVal, isPos: jsonVal >= 0 };
     }
     return { text: fmtSign(ccassVal, 2, '%'), val: ccassVal, isPos: ccassVal >= 0 };
+  }
+
+  function getSignalBadgeHtml(signal, resonance) {
+    const s = signal || '數據不足';
+    let cls = 'tag-blue';
+    if (s.includes('買') || s.includes('衍浪') || s.includes('多頭持有')) cls = 'tag-up';
+    else if (s.includes('企穩')) cls = 'tag-warn';
+    else if (s.includes('空頭')) cls = 'tag-down';
+    else if (s.includes('底部修復')) cls = 'tag-purple';
+    const resTag = resonance
+      ? ` <span class="tag tag-up" style="background:rgba(245,158,11,0.22); color:#fbbf24;">共振</span>`
+      : '';
+    return `<span class="tag ${cls}">${s}</span>${resTag}`;
   }
 
   function loadFromStorage() {
@@ -486,6 +507,10 @@
         st.northFlow20d = (typeof q.north_flow_20d === 'number') ? q.north_flow_20d : null;
         st.foreignFlow5d = (typeof q.foreign_flow_5d === 'number') ? q.foreign_flow_5d : null;
         st.foreignFlow20d = (typeof q.foreign_flow_20d === 'number') ? q.foreign_flow_20d : null;
+        st.signal = (typeof q.signal === 'string' && q.signal.trim()) ? q.signal.trim() : '數據不足';
+        st.rsVal = (typeof q.rs_val === 'number' && !Number.isNaN(q.rs_val)) ? q.rs_val : null;
+        st.macroBull = Boolean(q.macro_bull);
+        st.resonance = Boolean(q.resonance);
       });
 
       if (updatedCount > 0) {
@@ -543,10 +568,18 @@
   function renderCompareTable() {
     let rows = Object.values(stocksMap).map(s => {
       const m = getStockMetrics(s);
-      return { stock: s, net: s.state.net, top5: s.ccassState.top5, sbChg: m.sbDisp.val, fgChg: m.fgDisp.val, dualChg: m.dualDisp.val, metrics: m };
+      return {
+        stock: s, net: s.state.net, top5: s.ccassState.top5,
+        sbChg: m.sbDisp.val, fgChg: m.fgDisp.val, dualChg: m.dualDisp.val,
+        rsVal: (typeof s.state.rsVal === 'number') ? s.state.rsVal : -999,
+        metrics: m
+      };
     });
 
-    const sortLabels = { net: '今日淨買入', top5: '前 5 集中度', sbChg: '北水 5日流向', fgChg: '外資 5日流向', dualChg: '外資+北水共振' };
+    const sortLabels = {
+      net: '今日淨買入', top5: '前 5 集中度', sbChg: '北水 5日流向',
+      fgChg: '外資 5日流向', dualChg: '外資+北水共振', rsVal: 'RS 動能'
+    };
     Object.keys(sortLabels).forEach(k => {
       const btn = document.getElementById(`sort-${k}`);
       if (!btn) return;
@@ -568,6 +601,9 @@
         ? `<td class="${m.vwapDiff >= 0 ? 'up' : 'down'}">${fmtSign(m.vwapDiff, 3, '')}</td>`
         : `<td class="muted">未設 VWAP</td>`;
 
+      const rsText = (typeof s.state.rsVal === 'number') ? s.state.rsVal.toFixed(3) : '-';
+      const rsCls = (typeof s.state.rsVal === 'number') ? (s.state.rsVal >= 0 ? 'up' : 'down') : 'muted';
+
       let signalTag = `<span class="tag tag-warn">分歧觀望</span>`;
       if (!m.hasFlowData && s.ccassState.top5 === 0 && m.sbDisp.text === '-') signalTag = `<span class="tag tag-blue">待同步</span>`;
       else if (m.sbDisp.val > 0 && m.fgDisp.val > 0) signalTag = `<span class="tag tag-up">外資+北水雙共振</span>`;
@@ -586,9 +622,38 @@
         <td class="${m.sbDisp.text === '-' ? 'muted' : (m.sbDisp.isPos ? 'up' : 'down')}"><strong>${m.sbDisp.text}</strong></td>
         <td class="${m.fgDisp.text === '-' ? 'muted' : (m.fgDisp.isPos ? 'up' : 'down')}"><strong>${m.fgDisp.text}</strong></td>
         <td class="${m.dualDisp.text === '-' ? 'muted' : (m.dualDisp.isPos ? 'up' : 'down')}"><strong>${m.dualDisp.text}</strong></td>
+        <td class="${rsCls}"><strong>${rsText}</strong></td>
+        <td>${getSignalBadgeHtml(s.state.signal, s.state.resonance)}</td>
         <td>${signalTag}</td>
       </tr>`;
     }).join('');
+  }
+
+  function exportCompareCsv() {
+    const headers = [
+      '代號', '名稱', '現價', '漲跌', 'VWAP偏離', '今日淨買入(萬)',
+      '前5集中度(%)', '北水5日', '外資5日', '外資+北水共振',
+      'RS動能', '中期通道', '技術訊號', '量價籌碼共振'
+    ];
+    const rows = Object.values(stocksMap).map(s => {
+      const m = getStockMetrics(s);
+      return [
+        s.code, s.name, s.state.price.toFixed(3), s.priceChgText || '',
+        m.hasVwap ? m.vwapDiff.toFixed(3) : '', s.state.net,
+        s.ccassState.top5.toFixed(2), m.sbDisp.text, m.fgDisp.text, m.dualDisp.text,
+        typeof s.state.rsVal === 'number' ? s.state.rsVal.toFixed(3) : '',
+        s.state.macroBull ? '多頭' : '非多頭', s.state.signal || '數據不足',
+        s.state.resonance ? '是' : '否'
+      ].map(v => `"${String(v ?? '').replace(/"/g, '""')}"`).join(',');
+    });
+    const csv = '\uFEFF' + [headers.join(','), ...rows].join('\n');
+    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    const dateStr = document.getElementById('updateDate').textContent.trim() || new Date().toISOString().slice(0, 10);
+    a.download = `hk_flow_signals_${dateStr}.csv`;
+    a.click();
+    URL.revokeObjectURL(a.href);
   }
 
   function renderStockTabs() {
@@ -607,11 +672,11 @@
   function switchStock(code) { if (!stocksMap[code]) return; currentCode = code; saveToStorage(); syncInputsFromStock(); render(); }
 
   function addStock() {
-    const code = document.getElementById('newStockCode').value.trim().padStart(5, '0');
+    const rawCode = document.getElementById('newStockCode').value.trim().replace(/\.hk$/i, '');
+    if (!rawCode) return;
+    const code = rawCode.padStart(5, '0');
     const name = document.getElementById('newStockName').value.trim() || '自選港股';
-    if (!/^\d{4,5}$/.test(code) || code === '00000') return alert('請輸入 4–5 位港股代號');
     if (!stocksMap[code]) stocksMap[code] = makeBlankStock(code, name);
-    else stocksMap[code].name = name;
     currentCode = code;
     document.getElementById('newStockCode').value = '';
     document.getElementById('newStockName').value = '';
@@ -620,10 +685,23 @@
 
   function deleteStock(code) {
     const codes = Object.keys(stocksMap);
-    if (codes.length <= 1 || !confirm(`確定移除 ${code}？`)) return;
+    if (codes.length <= 1 || !stocksMap[code]) return;
     delete stocksMap[code];
     if (currentCode === code) currentCode = Object.keys(stocksMap)[0];
     saveToStorage(); syncInputsFromStock(); render();
+  }
+
+  function resetCurrentStock() {
+    if (!DEFAULT_STOCKS[currentCode]) return;
+    stocksMap[currentCode] = structuredClone(DEFAULT_STOCKS[currentCode]);
+    saveToStorage(); syncInputsFromStock(); render();
+  }
+
+  function resetAllStocks() {
+    localStorage.removeItem(STORAGE_KEY);
+    stocksMap = structuredClone(DEFAULT_STOCKS);
+    currentCode = '06693';
+    syncInputsFromStock(); render();
   }
 
   function syncInputsFromStock() {
@@ -635,186 +713,213 @@
     document.getElementById('inAvg5').value = state.avg5;
     document.getElementById('inNorth5d').value = state.northFlow5d ?? '';
     document.getElementById('inForeign5d').value = state.foreignFlow5d ?? '';
-    document.getElementById('inXLB').value = state.xlBuy;
-    document.getElementById('inXLS').value = state.xlSell;
-    document.getElementById('inLB').value = state.lBuy;
-    document.getElementById('inLS').value = state.lSell;
-    document.getElementById('inMB').value = state.mBuy;
-    document.getElementById('inMS').value = state.mSell;
-    document.getElementById('inSB').value = state.sBuy;
-    document.getElementById('inSS').value = state.sSell;
+    document.getElementById('inXLB').value = state.xlBuy; document.getElementById('inXLS').value = state.xlSell;
+    document.getElementById('inLB').value = state.lBuy; document.getElementById('inLS').value = state.lSell;
+    document.getElementById('inMB').value = state.mBuy; document.getElementById('inMS').value = state.mSell;
+    document.getElementById('inSB').value = state.sBuy; document.getElementById('inSS').value = state.sSell;
     document.getElementById('inCcassDate').value = ccassState.date;
-    document.getElementById('inTop5').value = ccassState.top5;
-    document.getElementById('inTop5Chg').value = ccassState.top5Chg;
-    document.getElementById('inTop10').value = ccassState.top10;
-    document.getElementById('inTop10Chg').value = ccassState.top10Chg;
+    document.getElementById('inTop5').value = ccassState.top5; document.getElementById('inTop5Chg').value = ccassState.top5Chg;
+    document.getElementById('inTop10').value = ccassState.top10; document.getElementById('inTop10Chg').value = ccassState.top10Chg;
     document.getElementById('inCcassTotal').value = ccassState.totalPct;
     document.getElementById('inCcassCsv').value = ccassState.brokers.map(b => `${b.code},${b.name},${b.pct},${b.chg},${b.type}`).join('\n');
+    const latestHist = s.ccassHistory[s.ccassHistory.length - 1];
+    if (latestHist) {
+      document.getElementById('histDate').value = latestHist.date;
+      document.getElementById('histPrice').value = state.price > 0 ? state.price : latestHist.price;
+      document.getElementById('histTop5').value = latestHist.top5;
+      document.getElementById('histSb').value = latestHist.sb;
+    }
   }
 
   function applyManualUpdate() {
-    const s = getStock(), st = s.state;
-    st.price = +document.getElementById('inPrice').value || 0;
-    st.vwap = +document.getElementById('inVwap').value || 0;
-    st.net = +document.getElementById('inNet').value || 0;
-    st.avg5 = +document.getElementById('inAvg5').value || 0;
-    const n5 = document.getElementById('inNorth5d').value, f5 = document.getElementById('inForeign5d').value;
-    st.northFlow5d = n5 === '' ? null : +n5;
-    st.foreignFlow5d = f5 === '' ? null : +f5;
-    st.xlBuy = +document.getElementById('inXLB').value || 0; st.xlSell = +document.getElementById('inXLS').value || 0;
-    st.lBuy = +document.getElementById('inLB').value || 0; st.lSell = +document.getElementById('inLS').value || 0;
-    st.mBuy = +document.getElementById('inMB').value || 0; st.mSell = +document.getElementById('inMS').value || 0;
-    st.sBuy = +document.getElementById('inSB').value || 0; st.sSell = +document.getElementById('inSS').value || 0;
+    const state = getStock().state;
+    state.price = +document.getElementById('inPrice').value || 0;
+    state.vwap = +document.getElementById('inVwap').value || 0;
+    state.net = +document.getElementById('inNet').value || 0;
+    state.avg5 = +document.getElementById('inAvg5').value || 0;
+    const n5 = document.getElementById('inNorth5d').value;
+    const f5 = document.getElementById('inForeign5d').value;
+    state.northFlow5d = n5 === '' ? null : +n5;
+    state.foreignFlow5d = f5 === '' ? null : +f5;
+    state.xlBuy = +document.getElementById('inXLB').value || 0; state.xlSell = +document.getElementById('inXLS').value || 0;
+    state.lBuy = +document.getElementById('inLB').value || 0; state.lSell = +document.getElementById('inLS').value || 0;
+    state.mBuy = +document.getElementById('inMB').value || 0; state.mSell = +document.getElementById('inMS').value || 0;
+    state.sBuy = +document.getElementById('inSB').value || 0; state.sSell = +document.getElementById('inSS').value || 0;
     saveToStorage(); render();
   }
 
   function applyCcassUpdate() {
-    const s = getStock(), c = s.ccassState;
-    c.date = document.getElementById('inCcassDate').value.trim() || c.date;
-    c.top5 = +document.getElementById('inTop5').value || 0; c.top5Chg = +document.getElementById('inTop5Chg').value || 0;
-    c.top10 = +document.getElementById('inTop10').value || 0; c.top10Chg = +document.getElementById('inTop10Chg').value || 0;
-    c.totalPct = +document.getElementById('inCcassTotal').value || 0; c.isSample = false;
+    const s = getStock();
     const lines = document.getElementById('inCcassCsv').value.split('\n').map(l => l.trim()).filter(Boolean);
-    const parsed = lines.map(line => {
-      const [code, name, pct, chg, type] = line.split(',').map(x => (x || '').trim());
-      return { code: code || '-', name: name || '未知券商', pct: +pct || 0, chg: +chg || 0, type: type || '外資' };
+    const brokers = lines.map(line => {
+      const [code, name, pct, chg, type] = line.split(',').map(x => x.trim());
+      return { code: code || '', name: name || '未知券商', pct: +pct || 0, chg: +chg || 0, type: type || '外資' };
     });
-    if (parsed.length) c.brokers = parsed;
+    s.ccassState = {
+      date: document.getElementById('inCcassDate').value.trim() || '2026-12-17', isSample: false,
+      top5: +document.getElementById('inTop5').value || 0, top5Chg: +document.getElementById('inTop5Chg').value || 0,
+      top10: +document.getElementById('inTop10').value || 0, top10Chg: +document.getElementById('inTop10Chg').value || 0,
+      totalPct: +document.getElementById('inCcassTotal').value || 0, brokers
+    };
     saveToStorage(); render();
   }
 
   function addHistoryRecord() {
-    const s = getStock(), date = document.getElementById('histDate').value;
+    const s = getStock();
+    const date = document.getElementById('histDate').value;
     if (!date) return;
-    const rec = { date, price: +document.getElementById('histPrice').value || 0, top5: +document.getElementById('histTop5').value || 0, sb: +document.getElementById('histSb').value || 0 };
+    const rec = {
+      date, price: +document.getElementById('histPrice').value || 0,
+      top5: +document.getElementById('histTop5').value || 0, sb: +document.getElementById('histSb').value || 0
+    };
     const idx = s.ccassHistory.findIndex(r => r.date === date);
     if (idx >= 0) s.ccassHistory[idx] = rec; else s.ccassHistory.push(rec);
     s.ccassHistory.sort((a, b) => a.date.localeCompare(b.date));
     saveToStorage(); render();
   }
 
-  function deleteHistoryRecord(date) { const s = getStock(); s.ccassHistory = s.ccassHistory.filter(r => r.date !== date); saveToStorage(); render(); }
-  function resetCurrentStock() { if (!DEFAULT_STOCKS[currentCode]) return; stocksMap[currentCode] = structuredClone(DEFAULT_STOCKS[currentCode]); saveToStorage(); syncInputsFromStock(); render(); }
-  function resetAllStocks() { if (!confirm('確定清除全部快取？')) return; localStorage.removeItem(STORAGE_KEY); stocksMap = structuredClone(DEFAULT_STOCKS); currentCode = '06693'; syncInputsFromStock(); render(); }
+  function deleteHistoryRecord(date) {
+    const s = getStock();
+    if (s.ccassHistory.length <= 1) return;
+    s.ccassHistory = s.ccassHistory.filter(r => r.date !== date);
+    saveToStorage(); render();
+  }
 
   function render() {
-    const s = getStock(), { state, ccassState } = s, m = getStockMetrics(s);
-    renderStockTabs(); renderCompareTable();
+    renderStockTabs();
+    renderCompareTable();
+    const s = getStock();
+    const { state, ccassState, ccassHistory } = s;
+    const m = getStockMetrics(s);
 
     document.getElementById('stockTitle').textContent = `${s.code} ${s.name}`;
     const priceEl = document.getElementById('priceVal');
     priceEl.textContent = state.price.toFixed(3);
-    const isNeg = (s.priceChgText || '').trim().startsWith('-');
-    priceEl.className = 'price ' + (state.price === 0 ? 'muted' : (isNeg ? 'down' : 'up'));
-    document.getElementById('priceChg').textContent = s.priceChgText || '待同步';
+    const isNegChg = (s.priceChgText || '').trim().startsWith('-');
+    priceEl.className = `price ${state.price === 0 ? 'muted' : (isNegChg ? 'down' : 'up')}`;
+    const chgEl = document.getElementById('priceChg');
+    chgEl.textContent = s.priceChgText || '待同步';
+    chgEl.className = state.price === 0 ? 'muted' : (isNegChg ? 'down' : 'up');
 
     const netEl = document.getElementById('netInflow');
     netEl.textContent = `${state.net >= 0 ? '+' : ''}${state.net.toLocaleString()} 萬`;
-    netEl.className = 'kpi-value ' + (!m.hasFlowData ? 'muted' : (state.net >= 0 ? 'up' : 'down'));
+    netEl.className = `kpi-value ${!m.hasFlowData ? 'muted' : (state.net >= 0 ? 'up' : 'down')}`;
+    document.getElementById('netDiff').textContent = `5日均：${state.avg5 >= 0 ? '+' : ''}${state.avg5} 萬`;
+    document.getElementById('avg5d').textContent = `${state.avg5 >= 0 ? '+' : ''}${state.avg5} 萬`;
+    document.getElementById('avg5dNote').innerHTML = !m.hasFlowData ? `<span class="tag tag-blue">待輸入</span>`
+      : (state.net >= state.avg5 ? `<span class="tag tag-up">高於 5日均</span>` : `<span class="tag tag-warn">低於 5日均</span>`);
 
-    const flowExtra = [];
-    if (state.northFlow5d !== null) flowExtra.push(`北水5日 ${fmtSign(state.northFlow5d, 0, '萬')}`);
-    if (state.foreignFlow5d !== null) flowExtra.push(`外資5日 ${fmtSign(state.foreignFlow5d, 0, '萬')}`);
-    document.getElementById('netDiff').textContent = flowExtra.length ? flowExtra.join(' ｜ ') : '比上日：待同步';
-
-    document.getElementById('avg5d').textContent = `${state.avg5 >= 0 ? '+' : ''}${state.avg5.toLocaleString()} 萬`;
-    document.getElementById('avg5dNote').innerHTML = !m.hasFlowData ? `<span class="tag tag-blue">待輸入</span>` : (state.net >= state.avg5 ? `<span class="tag tag-up">高於 5日均</span>` : `<span class="tag tag-warn">低於 5日均</span>`);
     document.getElementById('vwapVal').textContent = state.vwap.toFixed(3);
-    document.getElementById('vwapNote').innerHTML = m.hasVwap ? `<span class="tag ${m.vwapDiff >= 0 ? 'tag-up' : 'tag-down'}">偏離 ${fmtSign(m.vwapDiff, 3, '')}</span>` : `<span class="tag tag-blue">未設 VWAP</span>`;
+    document.getElementById('vwapNote').innerHTML = !m.hasVwap ? `<span class="tag tag-blue">未設 VWAP</span>`
+      : (m.vwapDiff >= 0 ? `<span class="tag tag-up">高於 VWAP ${fmtSign(m.vwapDiff, 3, '')}</span>` : `<span class="tag tag-down">低於 VWAP ${fmtSign(m.vwapDiff, 3, '')}</span>`);
+
     document.getElementById('buySellRatio').textContent = `${m.buyRatio} : ${m.sellRatio}`;
-    document.getElementById('structureTag').innerHTML = m.buyRatio >= 50 ? `<span class="tag tag-up">買盤佔優</span>` : `<span class="tag tag-down">沽盤佔優</span>`;
+    document.getElementById('structureTag').innerHTML = !m.hasFlowData ? `<span class="tag tag-blue">待輸入資金流</span>`
+      : (m.lDiff < -2 && m.sDiff > 2 ? `<span class="tag tag-down">大戶派發／散戶接</span>` : `<span class="tag tag-up">籌碼相對平穩</span>`);
 
-    const meterCount = Math.max(1, Math.min(5, Math.round(m.buyRatio / 20)));
-    document.getElementById('bullMeter').innerHTML = Array.from({ length: 5 }, (_, i) => `<span class="${i < meterCount ? 'active' : ''}"></span>`).join('');
+    const activeMeters = m.buyRatio >= 55 ? 4 : (m.buyRatio >= 50 ? 3 : 2);
+    document.querySelectorAll('#bullMeter span').forEach((el, i) => el.classList.toggle('active', i < activeMeters));
 
-    const tiers = [['特大戶', state.xlBuy, state.xlSell], ['大戶', state.lBuy, state.lSell], ['中戶', state.mBuy, state.mSell], ['散戶', state.sBuy, state.sSell]];
-    document.getElementById('tierTableBody').innerHTML = tiers.map(([name, b, sl]) => {
-      const d = +(b - sl).toFixed(1);
-      return `<tr><td>${name}</td><td>${b.toFixed(1)}%</td><td>${sl.toFixed(1)}%</td><td class="${d >= 0 ? 'up' : 'down'}">${fmtSign(d, 1, '%')}</td></tr>`;
+    const tiers = [
+      { name: '特大戶', buy: state.xlBuy, sell: state.xlSell },
+      { name: '大戶', buy: state.lBuy, sell: state.lSell },
+      { name: '中戶', buy: state.mBuy, sell: state.mSell },
+      { name: '散戶', buy: state.sBuy, sell: state.sSell }
+    ];
+    document.getElementById('tierTableBody').innerHTML = tiers.map(t => {
+      const diff = +(t.buy - t.sell).toFixed(1);
+      return `<tr><td>${t.name}</td><td class="up">${t.buy.toFixed(1)}%</td><td class="down">${t.sell.toFixed(1)}%</td><td class="${diff >= 0 ? 'up' : 'down'}">${diff >= 0 ? '+' : ''}${diff.toFixed(1)}%</td></tr>`;
     }).join('');
-    document.getElementById('tierSummary').textContent = `大戶差額 ${fmtSign(m.lDiff, 1, '%')} ｜ 散戶差額 ${fmtSign(m.sDiff, 1, '%')}`;
+    document.getElementById('tierSummary').textContent = `合計買入 ${(state.xlBuy + state.lBuy + state.mBuy + state.sBuy).toFixed(1)}% ｜ 合計沽出 ${(state.xlSell + state.lSell + state.mSell + state.sSell).toFixed(1)}%`;
 
-    document.getElementById('ccassSampleBadge').textContent = ccassState.isSample ? '示範數據（可下方手動更新）' : '已更新 CCASS 數據';
-    document.getElementById('ccassUpdateDate').textContent = `參考日期：${ccassState.date}`;
+    const badge = document.getElementById('ccassSampleBadge');
+    badge.textContent = ccassState.isSample ? '示範數據（可下方手動更新）' : '已更新 CCASS 數據';
+    badge.className = ccassState.isSample ? 'tag tag-warn' : 'tag tag-up';
     document.getElementById('ccassTop5Val').textContent = `${ccassState.top5.toFixed(2)}%`;
-    document.getElementById('ccassTop5Bar').style.width = `${Math.min(100, ccassState.top5)}%`;
+    document.getElementById('ccassTop5Bar').style.width = `${Math.min(ccassState.top5, 100)}%`;
     document.getElementById('ccassTop5Chg').textContent = `變動：${fmtSign(ccassState.top5Chg)}`;
     document.getElementById('ccassTop10Val').textContent = `${ccassState.top10.toFixed(2)}%`;
-    document.getElementById('ccassTop10Bar').style.width = `${Math.min(100, ccassState.top10)}%`;
+    document.getElementById('ccassTop10Bar').style.width = `${Math.min(ccassState.top10, 100)}%`;
     document.getElementById('ccassTop10Chg').textContent = `變動：${fmtSign(ccassState.top10Chg)}`;
     document.getElementById('sbTotalVal').textContent = `${m.sbPct.toFixed(2)}%`;
-    document.getElementById('sbChgTag').innerHTML = `<span class="tag ${m.sbChg >= 0 ? 'tag-up' : 'tag-down'}">變動 ${fmtSign(m.sbChg)}</span>`;
+    document.getElementById('sbChgTag').innerHTML = `<span class="tag ${m.sbChg >= 0 ? 'tag-up' : 'tag-down'}">CCASS 變動 ${fmtSign(m.sbChg)}</span>`;
     document.getElementById('fgTotalVal').textContent = `${m.fgPct.toFixed(2)}%`;
-    document.getElementById('fgChgTag').innerHTML = `<span class="tag ${m.fgChg >= 0 ? 'tag-up' : 'tag-down'}">變動 ${fmtSign(m.fgChg)}</span>`;
+    document.getElementById('fgChgTag').innerHTML = `<span class="tag ${m.fgChg >= 0 ? 'tag-up' : 'tag-down'}">CCASS 變動 ${fmtSign(m.fgChg)}</span>`;
+    document.getElementById('ccassUpdateDate').textContent = `參考日期：${ccassState.date}`;
     document.getElementById('ccassTotalPct').textContent = `${ccassState.totalPct.toFixed(2)}%`;
     document.getElementById('nonCcassVal').textContent = `${Math.max(0, 100 - ccassState.totalPct).toFixed(2)}%`;
 
     document.getElementById('ccassTableBody').innerHTML = ccassState.brokers.map(b => {
-      const typeCls = b.type === '北水' ? 'tag-purple' : (b.type === '外資' ? 'tag-blue' : 'tag-warn');
-      return `<tr><td><strong>${b.code}</strong> <span class="muted">${b.name}</span></td><td><span class="tag ${typeCls}">${b.type}</span></td><td>${b.pct.toFixed(2)}%</td><td class="${b.chg >= 0 ? 'up' : 'down'}"><strong>${fmtSign(b.chg)}</strong></td></tr>`;
+      const tCls = b.type === '北水' ? 'tag-purple' : (b.type === '外資' ? 'tag-blue' : 'tag-warn');
+      return `<tr><td><strong>${b.code}</strong> <span class="muted">${b.name}</span></td><td><span class="tag ${tCls}">${b.type}</span></td><td>${b.pct.toFixed(2)}%</td><td class="${b.chg >= 0 ? 'up' : 'down'}">${fmtSign(b.chg)}</td></tr>`;
     }).join('');
 
-    document.getElementById('ccassTag').textContent = ccassState.top5Chg >= 0 ? '集中度上升' : '集中度回落';
-    document.getElementById('ccassTag').className = 'tag ' + (ccassState.top5Chg >= 0 ? 'tag-up' : 'tag-warn');
     document.getElementById('ccassText').textContent = `前 5 大 ${ccassState.top5.toFixed(2)}%（${fmtSign(ccassState.top5Chg)}），前 10 大 ${ccassState.top10.toFixed(2)}%（${fmtSign(ccassState.top10Chg)}）。`;
+    document.getElementById('southboundText').textContent = `北水 5日：${m.sbDisp.text} ｜ 外資 5日：${m.fgDisp.text} ｜ 合計共振：${m.dualDisp.text}。`;
+    document.getElementById('trendText').textContent = `技術訊號：${state.signal || '數據不足'} ｜ RS 動能：${typeof state.rsVal === 'number' ? state.rsVal.toFixed(3) : '-'} ｜ 中期通道：${state.macroBull ? '多頭' : '非多頭'}。`;
 
-    const dualTag = document.getElementById('southboundTag');
-    if (m.sbDisp.val > 0 && m.fgDisp.val > 0) { dualTag.textContent = '外資+北水雙共振'; dualTag.className = 'tag tag-up'; }
-    else if (m.sbDisp.val < 0 && m.fgDisp.val < 0) { dualTag.textContent = '外資+北水雙流出'; dualTag.className = 'tag tag-down'; }
-    else { dualTag.textContent = '分歧追蹤中'; dualTag.className = 'tag tag-warn'; }
-    document.getElementById('southboundText').textContent = `北水 ${m.sbDisp.text} ｜ 外資 ${m.fgDisp.text} ｜ 合計 ${m.dualDisp.text}。`;
+    document.getElementById('histCountText').textContent = `共 ${ccassHistory.length} 筆紀錄`;
+    document.getElementById('histTableBody').innerHTML = ccassHistory.map(r => `<tr>
+      <td>${r.date}</td><td>${r.price.toFixed(3)}</td><td>${r.top5.toFixed(2)}%</td><td>${r.sb.toFixed(2)}%</td>
+      <td>${ccassHistory.length > 1 ? `<button class="btn-del" onclick="deleteHistoryRecord('${r.date}')">刪除</button>` : `<span class="muted">-</span>`}</td>
+    </tr>`).join('');
 
-    document.getElementById('trendTag').textContent = m.hasVwap && m.vwapDiff >= 0 ? 'VWAP 上方' : '關鍵位觀察';
-    document.getElementById('trendTag').className = 'tag ' + (m.hasVwap && m.vwapDiff >= 0 ? 'tag-up' : 'tag-warn');
-    document.getElementById('trendText').textContent = m.hasVwap ? `現價 ${state.price.toFixed(3)} 對 VWAP ${state.vwap.toFixed(3)} 偏離 ${fmtSign(m.vwapDiff, 3, '')}。` : '尚未設定 VWAP。';
-
-    document.getElementById('histCountText').textContent = `共 ${s.ccassHistory.length} 筆紀錄`;
-    document.getElementById('histTableBody').innerHTML = s.ccassHistory.map(r => `<tr><td>${r.date}</td><td>${r.price.toFixed(3)}</td><td>${r.top5.toFixed(2)}%</td><td>${r.sb.toFixed(2)}%</td><td><button class="btn-del" onclick="deleteHistoryRecord('${r.date}')">刪除</button></td></tr>`).join('');
-
-    renderCharts(s, tiers);
-  }
-
-  function renderCharts(s, tiers) {
-    const { state, ccassState, ccassHistory } = s;
-    donutChart?.destroy(); diffChart?.destroy(); ccassChart?.destroy(); ccassTrendChart?.destroy();
+    if (donutChart) donutChart.destroy();
+    if (diffChart) diffChart.destroy();
+    if (ccassChart) ccassChart.destroy();
+    if (ccassTrendChart) ccassTrendChart.destroy();
 
     donutChart = new Chart(document.getElementById('donutChart'), {
       type: 'doughnut',
-      data: {
-        labels: ['特大買', '大戶買', '中戶買', '散戶買', '特大沽', '大戶沽', '中戶沽', '散戶沽'],
-        datasets: [{ data: [state.xlBuy, state.lBuy, state.mBuy, state.sBuy, state.xlSell, state.lSell, state.mSell, state.sSell], backgroundColor: ['#059669', '#10b981', '#34d399', '#6ee7b7', '#b91c1c', '#ef4444', '#f87171', '#fca5a5'], borderWidth: 0 }]
-      },
-      options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { labels: { color: '#cbd5e1', boxWidth: 10 } } } }
+      data: { labels: ['特大買', '大戶買', '中戶買', '散戶買', '特大沽', '大戶沽', '中戶沽', '散戶沽'],
+        datasets: [{ data: [state.xlBuy, state.lBuy, state.mBuy, state.sBuy, state.xlSell, state.lSell, state.mSell, state.sSell],
+          backgroundColor: ['#059669', '#10b981', '#34d399', '#6ee7b7', '#b91c1c', '#ef4444', '#f87171', '#fca5a5'], borderWidth: 0 }] },
+      options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'bottom', labels: { color: '#cbd5e1', boxWidth: 10, font: { size: 10 } } } } }
     });
 
-    const diffs = tiers.map(([, b, sl]) => +(b - sl).toFixed(1));
     diffChart = new Chart(document.getElementById('diffChart'), {
       type: 'bar',
-      data: { labels: tiers.map(([n]) => n), datasets: [{ data: diffs, backgroundColor: diffs.map(v => v >= 0 ? '#10b981' : '#ef4444'), borderRadius: 6 }] },
-      options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { x: { ticks: { color: '#cbd5e1' } }, y: { ticks: { color: '#94a3b8' } } } }
+      data: { labels: ['特大戶', '大戶', '中戶', '散戶'],
+        datasets: [{ label: '買 - 沽 (%)', data: tiers.map(t => +(t.buy - t.sell).toFixed(1)),
+          backgroundColor: tiers.map(t => (t.buy - t.sell) >= 0 ? '#10b981' : '#ef4444'), borderRadius: 6 }] },
+      options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } },
+        scales: { x: { ticks: { color: '#cbd5e1' }, grid: { color: '#1e293b' } }, y: { ticks: { color: '#94a3b8' }, grid: { color: '#334155' } } } }
     });
 
+    const sortedBrokers = [...ccassState.brokers].sort((a, b) => b.chg - a.chg);
     ccassChart = new Chart(document.getElementById('ccassChart'), {
       type: 'bar',
-      data: { labels: ccassState.brokers.map(b => `${b.code} ${b.type}`), datasets: [{ data: ccassState.brokers.map(b => b.chg), backgroundColor: ccassState.brokers.map(b => b.chg >= 0 ? '#10b981' : '#ef4444'), borderRadius: 5 }] },
-      options: { indexAxis: 'y', responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { x: { ticks: { color: '#94a3b8' } }, y: { ticks: { color: '#cbd5e1' } } } }
+      data: { labels: sortedBrokers.map(b => `${b.code} ${b.name.slice(0, 6)}`),
+        datasets: [{ label: '持股變動 (%)', data: sortedBrokers.map(b => b.chg),
+          backgroundColor: sortedBrokers.map(b => b.chg >= 0 ? '#10b981' : '#ef4444'), borderRadius: 5 }] },
+      options: { indexAxis: 'y', responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } },
+        scales: { x: { ticks: { color: '#94a3b8' }, grid: { color: '#334155' } }, y: { ticks: { color: '#cbd5e1', font: { size: 10 } }, grid: { display: false } } } }
     });
 
     ccassTrendChart = new Chart(document.getElementById('ccassTrendChart'), {
-      type: 'line',
       data: {
         labels: ccassHistory.map(r => r.date),
         datasets: [
-          { label: '前 5 大集中度 (%)', data: ccassHistory.map(r => r.top5), borderColor: '#38bdf8', yAxisID: 'y', tension: 0.25 },
-          { label: '北水持股 (%)', data: ccassHistory.map(r => r.sb), borderColor: '#a78bfa', yAxisID: 'y', tension: 0.25 },
-          { label: '股價 (HK$)', data: ccassHistory.map(r => r.price), borderColor: '#10b981', yAxisID: 'y1', tension: 0.25 }
+          { type: 'line', label: '前 5 大集中度 (%)', data: ccassHistory.map(r => r.top5), borderColor: '#38bdf8', backgroundColor: 'rgba(56, 189, 248, 0.15)', yAxisID: 'yPct', tension: 0.25, pointRadius: 4 },
+          { type: 'line', label: '北水持股 (%)', data: ccassHistory.map(r => r.sb), borderColor: '#a78bfa', backgroundColor: 'rgba(167, 139, 250, 0.15)', yAxisID: 'yPct', tension: 0.25, pointRadius: 4 },
+          { type: 'line', label: '股價 (HK$)', data: ccassHistory.map(r => r.price), borderColor: '#f59e0b', borderDash: [5, 5], yAxisID: 'yPrice', tension: 0.25, pointRadius: 3 }
         ]
       },
-      options: { responsive: true, maintainAspectRatio: false, scales: { x: { ticks: { color: '#94a3b8' } }, y: { position: 'left', ticks: { color: '#94a3b8' } }, y1: { position: 'right', grid: { drawOnChartArea: false }, ticks: { color: '#10b981' } } } }
+      options: { responsive: true, maintainAspectRatio: false, interaction: { mode: 'index', intersect: false },
+        plugins: { legend: { labels: { color: '#cbd5e1' } } },
+        scales: {
+          x: { ticks: { color: '#94a3b8' }, grid: { color: '#1e293b' } },
+          yPct: { type: 'linear', position: 'left', ticks: { color: '#38bdf8', callback: v => v + '%' }, grid: { color: '#334155' } },
+          yPrice: { type: 'linear', position: 'right', ticks: { color: '#f59e0b', callback: v => '$' + v }, grid: { drawOnChartArea: false } }
+        }
+      }
     });
   }
 
-  loadFromStorage(); syncInputsFromStock(); render(); fetchLiveQuotesJson(false);
+  loadFromStorage();
+  syncInputsFromStock();
+  render();
+  fetchLiveQuotesJson(false);
 </script>
 </body>
 </html>
