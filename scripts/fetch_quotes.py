@@ -16,9 +16,10 @@ STOCKS = {
 HKT = timezone(timedelta(hours=8))
 HEADERS = {"User-Agent": "Mozilla/5.0"}
 
-CCASS_LATEST_RAW_URL = (
-    "https://raw.githubusercontent.com/gtong814/hk-ccass-dashboard2/refs/heads/main/data/latest.json"
+CCASS_BASE_RAW = (
+    "https://raw.githubusercontent.com/gtong814/hk-ccass-dashboard2/refs/heads/main/data"
 )
+CCASS_LATEST_RAW_URL = f"{CCASS_BASE_RAW}/latest.json"
 
 
 def fetch_via_tencent(codes):
@@ -52,6 +53,30 @@ def fetch_via_tencent(codes):
     return result
 
 
+def safe_get_json(url):
+    try:
+        r = requests.get(url, headers=HEADERS, timeout=15)
+        if r.status_code == 200:
+            return r.json()
+    except Exception as e:
+        print(f"[WARN] 無法讀取 {url}: {e}")
+    return None
+
+
+def _to_float_or_none(val):
+    if isinstance(val, (int, float)):
+        return float(val)
+    if isinstance(val, str):
+        cleaned = val.replace("%", "").replace(",", "").strip()
+        if not cleaned:
+            return None
+        try:
+            return float(cleaned)
+        except ValueError:
+            return None
+    return None
+
+
 def fetch_ccass_rows_flows(codes):
     flows = {
         c: {
@@ -60,20 +85,20 @@ def fetch_ccass_rows_flows(codes):
             "foreign_flow_5d": None,
             "foreign_flow_20d": None,
             "main_pct": None,
+            "top10_pct": None,
+            "top5_pct": None,
+            "ccass_date": None,
             "flow_source": None,
         }
         for c in codes
     }
 
-    try:
-        r = requests.get(CCASS_LATEST_RAW_URL, headers=HEADERS, timeout=20)
-        r.raise_for_status()
-        payload = r.json()
-        rows = payload.get("rows") if isinstance(payload, dict) else []
-        if not isinstance(rows, list):
-            return flows
+    payload = safe_get_json(CCASS_LATEST_RAW_URL)
+    rows = payload.get("rows") if isinstance(payload, dict) else []
+    latest_date = payload.get("updated_at") if isinstance(payload, dict) else None
 
-        row_map = {}
+    row_map = {}
+    if isinstance(rows, list):
         for row in rows:
             if not isinstance(row, dict):
                 continue
@@ -81,28 +106,32 @@ def fetch_ccass_rows_flows(codes):
             if raw_code:
                 row_map[raw_code] = row
 
-        for c in codes:
-            row = row_map.get(c)
-            if not row:
-                continue
-            south_net = row.get("southNet")
-            inst_net = row.get("instNet")
-            main_pct = row.get("mainPct")
+    for c in codes:
+        row = row_map.get(c)
+        if row:
+            south_net = _to_float_or_none(row.get("southNet"))
+            inst_net = _to_float_or_none(row.get("instNet"))
+            main_pct = _to_float_or_none(row.get("mainPct"))
+            cr10 = _to_float_or_none(row.get("cr10"))
 
-            # 轉成「萬」為單位（若原本已是較小數值則保留）
-            north_wan = round(float(south_net) / 10000, 2) if isinstance(south_net, (int, float)) else None
-            foreign_wan = round(float(inst_net) / 10000, 2) if isinstance(inst_net, (int, float)) else None
+            flows[c]["north_flow_5d"] = round(south_net / 10000, 2) if south_net is not None else None
+            flows[c]["foreign_flow_5d"] = round(inst_net / 10000, 2) if inst_net is not None else None
+            flows[c]["main_pct"] = round(main_pct, 2) if main_pct is not None else None
+            flows[c]["top10_pct"] = round(cr10, 2) if cr10 is not None else None
+            flows[c]["ccass_date"] = str(latest_date)[:10] if latest_date else None
+            flows[c]["flow_source"] = "hk-ccass-dashboard2/rows"
 
-            flows[c] = {
-                "north_flow_5d": north_wan,
-                "north_flow_20d": None,
-                "foreign_flow_5d": foreign_wan,
-                "foreign_flow_20d": None,
-                "main_pct": round(float(main_pct), 2) if isinstance(main_pct, (int, float)) else None,
-                "flow_source": "hk-ccass-dashboard2/rows",
-            }
-    except Exception as e:
-        print(f"[WARN] 讀取 CCASS rows 失敗: {e}")
+        # 補充單股 CCASS 檔（若存在）
+        stock_ccass = safe_get_json(f"{CCASS_BASE_RAW}/stocks/{c}.json")
+        if isinstance(stock_ccass, dict):
+            top5 = _to_float_or_none(stock_ccass.get("top5") or stock_ccass.get("cr5"))
+            top10 = _to_float_or_none(stock_ccass.get("top10") or stock_ccass.get("cr10"))
+            if top5 is not None:
+                flows[c]["top5_pct"] = round(top5, 2)
+            if top10 is not None and flows[c]["top10_pct"] is None:
+                flows[c]["top10_pct"] = round(top10, 2)
+            if stock_ccass.get("date"):
+                flows[c]["ccass_date"] = str(stock_ccass.get("date"))[:10]
 
     return flows
 
