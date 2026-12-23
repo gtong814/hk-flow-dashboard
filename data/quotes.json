@@ -1,16 +1,17 @@
 {
-  "updated_at": "2026-12-23 14:32:50 HKT",
+  "updated_at": "2026-12-23 14:39:07 HKT",
   "summary": {
     "north_flow_5d_total": -1291.74,
     "foreign_flow_5d_total": 4912.49,
-    "dual_inflow_count": 2
+    "dual_inflow_count": 2,
+    "resonance_count": 0
   },
   "stocks": {
     "01177": {
       "name": "中國生物製藥",
-      "price": 6.33,
+      "price": 6.325,
       "prev_close": 6.32,
-      "priceChgText": "+0.010 (+0.16%)",
+      "priceChgText": "+0.005 (+0.08%)",
       "north_flow_5d": 1079.0,
       "north_flow_20d": null,
       "foreign_flow_5d": 1696.34,
@@ -19,13 +20,21 @@
       "top10_pct": 91.08,
       "top5_pct": null,
       "ccass_date": "2026-12-23",
-      "flow_source": "hk-ccass-dashboard2/rows"
+      "flow_source": "hk-ccass-dashboard2/rows",
+      "signal": "多頭持有",
+      "rs_val": 0.491,
+      "macro_bull": true,
+      "ema_f2": 6.0,
+      "ema_s1": 5.719,
+      "ema_s2": 5.543,
+      "dual_inflow": true,
+      "resonance": false
     },
     "00700": {
       "name": "騰訊控股",
-      "price": 360.0,
+      "price": 361.4,
       "prev_close": 344.6,
-      "priceChgText": "+15.400 (+4.47%)",
+      "priceChgText": "+16.800 (+4.88%)",
       "north_flow_5d": -142.31,
       "north_flow_20d": null,
       "foreign_flow_5d": -312.76,
@@ -34,13 +43,21 @@
       "top10_pct": 85.86,
       "top5_pct": null,
       "ccass_date": "2026-12-23",
-      "flow_source": "hk-ccass-dashboard2/rows"
+      "flow_source": "hk-ccass-dashboard2/rows",
+      "signal": "底部修復觀察",
+      "rs_val": 0.37,
+      "macro_bull": false,
+      "ema_f2": 350.996,
+      "ema_s1": 370.576,
+      "ema_s2": 397.545,
+      "dual_inflow": false,
+      "resonance": false
     },
     "09988": {
       "name": "阿里巴巴-W",
-      "price": 83.7,
+      "price": 83.85,
       "prev_close": 81.5,
-      "priceChgText": "+2.200 (+2.70%)",
+      "priceChgText": "+2.350 (+2.88%)",
       "north_flow_5d": -511.49,
       "north_flow_20d": null,
       "foreign_flow_5d": -1144.29,
@@ -49,7 +66,15 @@
       "top10_pct": 86.1,
       "top5_pct": null,
       "ccass_date": "2026-12-23",
-      "flow_source": "hk-ccass-dashboard2/rows"
+      "flow_source": "hk-ccass-dashboard2/rows",
+      "signal": "空頭/觀望",
+      "rs_val": -0.123,
+      "macro_bull": false,
+      "ema_f2": 84.881,
+      "ema_s1": 90.908,
+      "ema_s2": 98.949,
+      "dual_inflow": false,
+      "resonance": false
     },
     "00697": {
       "name": "首程控股",
@@ -64,7 +89,15 @@
       "top10_pct": 92.67,
       "top5_pct": null,
       "ccass_date": "2026-12-23",
-      "flow_source": "hk-ccass-dashboard2/rows"
+      "flow_source": "hk-ccass-dashboard2/rows",
+      "signal": "底部修復觀察",
+      "rs_val": 0.321,
+      "macro_bull": false,
+      "ema_f2": 1.303,
+      "ema_s1": 1.27,
+      "ema_s2": 1.322,
+      "dual_inflow": true,
+      "resonance": false
     },
     "06693": {
       "name": "赤峰黃金",
@@ -79,7 +112,15 @@
       "top10_pct": 87.89,
       "top5_pct": null,
       "ccass_date": "2026-12-23",
-      "flow_source": "hk-ccass-dashboard2/rows"
+      "flow_source": "hk-ccass-dashboard2/rows",
+      "signal": "空頭/觀望",
+      "rs_val": -0.711,
+      "macro_bull": false,
+      "ema_f2": 32.115,
+      "ema_s1": 32.296,
+      "ema_s2": 33.052,
+      "dual_inflow": false,
+      "resonance": false
     },
     "02318": {
       "name": "中國平安",
@@ -94,13 +135,21 @@
       "top10_pct": 85.75,
       "top5_pct": null,
       "ccass_date": "2026-12-23",
-      "flow_source": "hk-ccass-dashboard2/rows"
+      "flow_source": "hk-ccass-dashboard2/rows",
+      "signal": "空頭/觀望",
+      "rs_val": -0.048,
+      "macro_bull": false,
+      "ema_f2": 50.715,
+      "ema_s1": 51.27,
+      "ema_s2": 52.369,
+      "dual_inflow": false,
+      "resonance": false
     },
     "00020": {
       "name": "商湯-W",
-      "price": 0.995,
+      "price": 0.99,
       "prev_close": 0.995,
-      "priceChgText": "+0.000 (+0.00%)",
+      "priceChgText": "-0.005 (-0.50%)",
       "north_flow_5d": -2371.0,
       "north_flow_20d": null,
       "foreign_flow_5d": 5000.0,
@@ -109,7 +158,15 @@
       "top10_pct": 85.01,
       "top5_pct": null,
       "ccass_date": "2026-12-23",
-      "flow_source": "hk-ccass-dashboard2/rows"
+      "flow_source": "hk-ccass-dashboard2/rows",
+      "signal": "空頭/觀望",
+      "rs_val": -0.214,
+      "macro_bull": false,
+      "ema_f2": 1.017,
+      "ema_s1": 1.08,
+      "ema_s2": 1.203,
+      "dual_inflow": false,
+      "resonance": false
     }
   }
 }
