@@ -150,8 +150,9 @@ def main():
         ccass = fetch_ccass_summary(code, latest_cache)
         row = ccass["row"] or {}
 
-        north_m = round(float(row["southNet"]), 2) if isinstance(row.get("southNet"), (int, float)) else None
-        foreign_m = round(float(row["instNet"]), 2) if isinstance(row.get("instNet"), (int, float)) else None
+        north_m = round(float(row["southNet"]) / 1e4, 2) if isinstance(row.get("southNet"), (int, float)) else None
+        foreign_m = round(float(row["instNet"]) / 1e4, 2) if isinstance(row.get("instNet"), (int, float)) else None
+
 
 
         if north_m is not None:
