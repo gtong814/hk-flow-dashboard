@@ -1,5 +1,5 @@
 {
-  "updated_at": "2026-12-23 11:50:38 HKT",
+  "updated_at": "2026-12-23 11:54:45 HKT",
   "summary": {
     "north_flow_5d_total": null,
     "foreign_flow_5d_total": null,
@@ -8,9 +8,9 @@
   "stocks": {
     "01177": {
       "name": "中國生物製藥",
-      "price": 6.37,
+      "price": 6.365,
       "prev_close": 6.32,
-      "priceChgText": "+0.050 (+0.79%)",
+      "priceChgText": "+0.045 (+0.71%)",
       "north_flow_5d": null,
       "north_flow_20d": null,
       "foreign_flow_5d": null,
@@ -28,9 +28,9 @@
     },
     "09988": {
       "name": "阿里巴巴-W",
-      "price": 84.85,
+      "price": 84.8,
       "prev_close": 81.5,
-      "priceChgText": "+3.350 (+4.11%)",
+      "priceChgText": "+3.300 (+4.05%)",
       "north_flow_5d": null,
       "north_flow_20d": null,
       "foreign_flow_5d": null,
@@ -48,9 +48,9 @@
     },
     "06693": {
       "name": "赤峰黃金",
-      "price": 30.56,
+      "price": 30.58,
       "prev_close": 30.8,
-      "priceChgText": "-0.240 (-0.78%)",
+      "priceChgText": "-0.220 (-0.71%)",
       "north_flow_5d": null,
       "north_flow_20d": null,
       "foreign_flow_5d": null,
@@ -58,9 +58,9 @@
     },
     "02318": {
       "name": "中國平安",
-      "price": 51.1,
+      "price": 51.2,
       "prev_close": 49.86,
-      "priceChgText": "+1.240 (+2.49%)",
+      "priceChgText": "+1.340 (+2.69%)",
       "north_flow_5d": null,
       "north_flow_20d": null,
       "foreign_flow_5d": null,
