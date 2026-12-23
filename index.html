@@ -104,12 +104,12 @@
   <header>
     <div class="title-group">
       <h1>
-        <span id="stockTitle">06693 赤峰黃金</span>
+        <span id="stockTitle">02318 中國平安</span>
         <span class="badge" id="updateDate">2026-12-23</span>
         <span class="badge-save" id="saveStatus">已自動保存至瀏覽器</span>
       </h1>
       <div class="price-box">
-        <span class="price muted" id="priceVal">0.000</span>
+        <span class="price muted" id="priceVal">50.900</span>
         <span class="muted" id="priceChg">待同步</span>
         <span class="muted" id="indexInfo">國指 7504.51 (+31.77) ｜ H期 7515 (+13)</span>
       </div>
@@ -216,25 +216,25 @@
   <div class="grid">
     <div class="card col-3">
       <div class="kpi-label">前 5 大券商集中度</div>
-      <div class="kpi-value" id="ccassTop5Val">22.13%</div>
-      <div class="progress-bg"><div class="progress-fill" id="ccassTop5Bar" style="width:22.13%"></div></div>
-      <div class="kpi-sub muted" id="ccassTop5Chg">變動：+1.02%</div>
+      <div class="kpi-value" id="ccassTop5Val">69.08%</div>
+      <div class="progress-bg"><div class="progress-fill" id="ccassTop5Bar" style="width:69.08%"></div></div>
+      <div class="kpi-sub muted" id="ccassTop5Chg">變動：+0.00%</div>
     </div>
     <div class="card col-3">
       <div class="kpi-label">前 10 大券商集中度</div>
-      <div class="kpi-value" id="ccassTop10Val">79.79%</div>
-      <div class="progress-bg"><div class="progress-fill" id="ccassTop10Bar" style="width:79.79%; background: var(--purple);"></div></div>
-      <div class="kpi-sub muted" id="ccassTop10Chg">變動：+1.13%</div>
+      <div class="kpi-value" id="ccassTop10Val">84.82%</div>
+      <div class="progress-bg"><div class="progress-fill" id="ccassTop10Bar" style="width:84.82%; background: var(--purple);"></div></div>
+      <div class="kpi-sub muted" id="ccassTop10Chg">變動：+0.00%</div>
     </div>
     <div class="card col-3">
       <div class="kpi-label">北水合計持股 (A00003+A00004)</div>
-      <div class="kpi-value" id="sbTotalVal">8.16%</div>
-      <div class="kpi-sub" id="sbChgTag"><span class="tag tag-up">變動 +0.45% 增持</span></div>
+      <div class="kpi-value" id="sbTotalVal">14.28%</div>
+      <div class="kpi-sub" id="sbChgTag"><span class="tag tag-up">CCASS 變動 +0.00%</span></div>
     </div>
     <div class="card col-3">
       <div class="kpi-label">外資合計持股與變動</div>
-      <div class="kpi-value" id="fgTotalVal">15.17%</div>
-      <div class="kpi-sub" id="fgChgTag"><span class="tag tag-up">變動 +0.82% 增持</span></div>
+      <div class="kpi-value" id="fgTotalVal">63.66%</div>
+      <div class="kpi-sub" id="fgChgTag"><span class="tag tag-up">CCASS 變動 +0.00%</span></div>
     </div>
   </div>
 
@@ -246,10 +246,10 @@
       </h2>
       <div class="chart-wrap-trend"><canvas id="ccassTrendChart"></canvas></div>
       <div class="form-grid" style="margin-top:14px; padding-top:12px; border-top:1px solid var(--border); align-items:end;">
-        <div><label>紀錄日期</label><input type="date" id="histDate" value="2026-12-23" /></div>
-        <div><label>收市價 / 股價</label><input type="number" step="0.001" id="histPrice" value="0.000" /></div>
-        <div><label>前 5 大集中度 (%)</label><input type="number" step="0.01" id="histTop5" value="22.13" /></div>
-        <div><label>北水持股 (%)</label><input type="number" step="0.01" id="histSb" value="8.16" /></div>
+        <div><label>紀錄日期</label><input type="date" id="histDate" value="2026-12-22" /></div>
+        <div><label>收市價 / 股價</label><input type="number" step="0.001" id="histPrice" value="50.900" /></div>
+        <div><label>前 5 大集中度 (%)</label><input type="number" step="0.01" id="histTop5" value="69.08" /></div>
+        <div><label>北水持股 (%)</label><input type="number" step="0.01" id="histSb" value="14.28" /></div>
         <div><button style="width:100%; margin-top:0;" onclick="addHistoryRecord()">新增／更新該日紀錄</button></div>
       </div>
       <div class="action-row">
@@ -272,7 +272,7 @@
       <div class="chart-wrap-tall"><canvas id="ccassChart"></canvas></div>
     </div>
     <div class="card col-7">
-      <h2><span>CCASS 主要參與者明細</span><span class="tag tag-blue" id="ccassUpdateDate">參考日期：2026-12-17</span></h2>
+      <h2><span>CCASS 主要參與者明細</span><span class="tag tag-blue" id="ccassUpdateDate">參考日期：2026-12-22</span></h2>
       <div class="table-scroll">
         <table>
           <thead><tr><th>參與者代號 / 名稱</th><th>類型</th><th>持股 %</th><th>變動 %</th></tr></thead>
@@ -280,7 +280,7 @@
         </table>
       </div>
       <div class="muted" style="margin-top:8px; font-size:0.78rem;">
-        CCASS 總持股 <strong id="ccassTotalPct">79.79%</strong>（非 CCASS 參考 <strong id="nonCcassVal">20.21%</strong>）。
+        CCASS 總持股 <strong id="ccassTotalPct">99.70%</strong>（非 CCASS 參考 <strong id="nonCcassVal">0.30%</strong>）。
       </div>
     </div>
   </div>
@@ -349,7 +349,7 @@
 </div>
 
 <script>
-  const STORAGE_KEY = 'hk_stock_dashboard_multi_v6';
+  const STORAGE_KEY = 'hk_stock_dashboard_multi_v7';
   const QUOTES_JSON_URL = './data/quotes.json';
 
   function makeBlankStock(code, name) {
@@ -424,11 +424,43 @@
       },
       ccassHistory: [{ date: '2026-12-17', price: 0.000, top5: 22.13, sb: 8.16 }]
     },
-    '02318': makeBlankStock('02318', '中國平安'),
+    '02318': {
+      code: '02318', name: '中國平安', priceChgText: '待同步',
+      state: {
+        price: 50.900, vwap: 50.900, net: 0, avg5: 0.0,
+        northFlow5d: null, northFlow20d: null, foreignFlow5d: null, foreignFlow20d: null,
+        signal: '數據不足', rsVal: null, macroBull: false, resonance: false,
+        xlBuy: 0.0, xlSell: 0.0, lBuy: 0.0, lSell: 0.0, mBuy: 0.0, mSell: 0.0, sBuy: 50.0, sSell: 50.0
+      },
+      ccassState: {
+        date: '2026-12-22', isSample: false,
+        top5: 69.08, top5Chg: 0.00, top10: 84.82, top10Chg: 0.00, totalPct: 99.70,
+        brokers: [
+          { code: 'C00019', name: '香港上海滙豐銀行有限公司', pct: 39.33, chg: 0.00, type: '外資' },
+          { code: 'A00003', name: '中國證券登記結算有限責任公司', pct: 10.15, chg: 0.00, type: '北水' },
+          { code: 'C00010', name: '花旗銀行', pct: 7.85, chg: 0.00, type: '外資' },
+          { code: 'C00033', name: '中國銀行(香港)有限公司', pct: 6.17, chg: 0.00, type: '中資' },
+          { code: 'B01161', name: 'UBS SECURITIES HONG KONG LTD', pct: 5.58, chg: 0.00, type: '外資' },
+          { code: 'C00039', name: '渣打銀行(香港)有限公司', pct: 4.23, chg: 0.00, type: '外資' },
+          { code: 'A00004', name: '中國證券登記結算有限責任公司', pct: 4.13, chg: 0.00, type: '北水' },
+          { code: 'C00093', name: '法國巴黎銀行', pct: 3.44, chg: 0.00, type: '外資' },
+          { code: 'B01564', name: '農銀國際證券有限公司', pct: 2.05, chg: 0.00, type: '中資' },
+          { code: 'B01274', name: 'MORGAN STANLEY HONG KONG SECURITIES LTD', pct: 1.89, chg: 0.00, type: '外資' },
+          { code: 'C00040', name: '中國工商銀行(亞洲)有限公司', pct: 1.73, chg: 0.00, type: '中資' },
+          { code: 'C00018', name: '恒生銀行有限公司', pct: 0.84, chg: 0.00, type: '本地' },
+          { code: 'B01130', name: '中銀國際證券有限公司', pct: 0.79, chg: 0.00, type: '中資' },
+          { code: 'B01451', name: '高盛(亞洲)證券有限公司', pct: 0.71, chg: 0.00, type: '外資' },
+          { code: 'B01955', name: '富途證券國際(香港)有限公司', pct: 0.67, chg: 0.00, type: '中資' },
+          { code: 'B01284', name: '恒生證券有限公司', pct: 0.64, chg: 0.00, type: '本地' },
+          { code: 'C00074', name: '德意志銀行', pct: 0.63, chg: 0.00, type: '外資' }
+        ]
+      },
+      ccassHistory: [{ date: '2026-12-22', price: 50.900, top5: 69.08, sb: 14.28 }]
+    },
     '00020': makeBlankStock('00020', '商湯-W')
   };
 
-  let currentCode = '06693';
+  let currentCode = '02318';
   let stocksMap = structuredClone(DEFAULT_STOCKS);
   let compareSort = { key: null, dir: -1 };
   let donutChart, diffChart, ccassChart, ccassTrendChart;
@@ -700,7 +732,7 @@
   function resetAllStocks() {
     localStorage.removeItem(STORAGE_KEY);
     stocksMap = structuredClone(DEFAULT_STOCKS);
-    currentCode = '06693';
+    currentCode = '02318';
     syncInputsFromStock(); render();
   }
 
@@ -756,7 +788,7 @@
       return { code: code || '', name: name || '未知券商', pct: +pct || 0, chg: +chg || 0, type: type || '外資' };
     });
     s.ccassState = {
-      date: document.getElementById('inCcassDate').value.trim() || '2026-12-17', isSample: false,
+      date: document.getElementById('inCcassDate').value.trim() || '2026-12-22', isSample: false,
       top5: +document.getElementById('inTop5').value || 0, top5Chg: +document.getElementById('inTop5Chg').value || 0,
       top10: +document.getElementById('inTop10').value || 0, top10Chg: +document.getElementById('inTop10Chg').value || 0,
       totalPct: +document.getElementById('inCcassTotal').value || 0, brokers
