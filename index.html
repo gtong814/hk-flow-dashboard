@@ -516,7 +516,7 @@
     } catch (e) {}
   }
 
-  async function fetchLiveQuotesJson(showToast = false) {
+    async function fetchLiveQuotesJson(showToast = false) {
     try {
       const res = await fetch(`${QUOTES_JSON_URL}?t=${Date.now()}`, { cache: 'no-store' });
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
@@ -528,6 +528,8 @@
         const code = String(rawCode).padStart(5, '0');
         if (!stocksMap[code]) stocksMap[code] = makeBlankStock(code, q.name || '自選港股');
         const st = stocksMap[code].state;
+        const cc = stocksMap[code].ccassState;
+
         if (typeof q.price === 'number' && !Number.isNaN(q.price)) {
           st.price = q.price;
           if (!st.vwap) st.vwap = q.price;
@@ -535,6 +537,7 @@
         }
         if (typeof q.priceChgText === 'string') stocksMap[code].priceChgText = q.priceChgText;
         if (typeof q.name === 'string' && q.name.trim()) stocksMap[code].name = q.name.trim();
+
         st.northFlow5d = (typeof q.north_flow_5d === 'number') ? q.north_flow_5d : null;
         st.northFlow20d = (typeof q.north_flow_20d === 'number') ? q.north_flow_20d : null;
         st.foreignFlow5d = (typeof q.foreign_flow_5d === 'number') ? q.foreign_flow_5d : null;
@@ -543,6 +546,19 @@
         st.rsVal = (typeof q.rs_val === 'number' && !Number.isNaN(q.rs_val)) ? q.rs_val : null;
         st.macroBull = Boolean(q.macro_bull);
         st.resonance = Boolean(q.resonance);
+
+        // 自動帶入 CCASS 集中度與日期（若 quotes.json 有提供）
+        if (typeof q.top5_pct === 'number' && !Number.isNaN(q.top5_pct) && q.top5_pct > 0) {
+          cc.top5 = q.top5_pct;
+          cc.isSample = false;
+        }
+        if (typeof q.top10_pct === 'number' && !Number.isNaN(q.top10_pct) && q.top10_pct > 0) {
+          cc.top10 = q.top10_pct;
+          cc.isSample = false;
+        }
+        if (typeof q.ccass_date === 'string' && q.ccass_date.trim()) {
+          cc.date = q.ccass_date.trim().slice(0, 10);
+        }
       });
 
       if (updatedCount > 0) {
