@@ -1,7 +1,14 @@
 import json
 from datetime import datetime, timezone, timedelta
 from pathlib import Path
+import pandas as pd
 import requests
+import yfinance as yf
+
+try:
+    from signal_engine import evaluate_channel_signals
+except ImportError:
+    from scripts.signal_engine import evaluate_channel_signals
 
 STOCKS = {
     "01177": "中國生物製藥",
@@ -121,7 +128,6 @@ def fetch_ccass_rows_flows(codes):
             flows[c]["ccass_date"] = str(latest_date)[:10] if latest_date else None
             flows[c]["flow_source"] = "hk-ccass-dashboard2/rows"
 
-        # 補充單股 CCASS 檔（若存在）
         stock_ccass = safe_get_json(f"{CCASS_BASE_RAW}/stocks/{c}.json")
         if isinstance(stock_ccass, dict):
             top5 = _to_float_or_none(stock_ccass.get("top5") or stock_ccass.get("cr5"))
@@ -136,27 +142,104 @@ def fetch_ccass_rows_flows(codes):
     return flows
 
 
+def fetch_signals_via_yfinance(codes):
+    signals = {
+        c: {
+            "signal": "數據不足",
+            "rs_val": None,
+            "macro_bull": False,
+            "ema_f2": None,
+            "ema_s1": None,
+            "ema_s2": None,
+        }
+        for c in codes
+    }
+
+    yf_tickers = [f"{int(c):04d}.HK" for c in codes]
+    try:
+        data = yf.download(
+            tickers=yf_tickers,
+            period="1y",
+            interval="1d",
+            group_by="ticker",
+            auto_adjust=True,
+            threads=True,
+            progress=False,
+        )
+    except Exception as e:
+        print(f"[WARN] yfinance 下載失敗: {e}")
+        return signals
+
+    if data is None or data.empty:
+        return signals
+
+    is_multi = isinstance(data.columns, pd.MultiIndex)
+    for code, ticker in zip(codes, yf_tickers):
+        try:
+            if is_multi:
+                if ticker not in data.columns.get_level_values(0):
+                    continue
+                df = data[ticker].copy()
+            else:
+                df = data.copy()
+
+            df = df.dropna(subset=["Close"])
+            if len(df) < 110:
+                continue
+
+            # 確保欄位齊全且按日期升序
+            needed = ["Open", "High", "Low", "Close", "Volume"]
+            if not all(col in df.columns for col in needed):
+                continue
+            df = df.sort_index()[needed]
+            info = evaluate_channel_signals(df)
+            signals[code] = {
+                "signal": info.get("signal"),
+                "rs_val": info.get("rs_val"),
+                "macro_bull": info.get("macro_bull"),
+                "ema_f2": info.get("ema_f2"),
+                "ema_s1": info.get("ema_s1"),
+                "ema_s2": info.get("ema_s2"),
+            }
+        except Exception as e:
+            print(f"[WARN] 計算 {code} 訊號失敗: {e}")
+
+    return signals
+
+
 def fetch_all():
     codes = list(STOCKS.keys())
     quotes = fetch_via_tencent(codes)
     flows = fetch_ccass_rows_flows(codes)
+    signals = fetch_signals_via_yfinance(codes)
 
     stocks_out = {}
     for code in codes:
         if code not in quotes:
             continue
+        sig = signals.get(code, {})
+        flow = flows.get(code, {})
+        dual_inflow = bool(
+            (flow.get("north_flow_5d") or 0) > 0
+            and (flow.get("foreign_flow_5d") or 0) > 0
+        )
+        signal_label = sig.get("signal") or "數據不足"
+        is_actionable = any(k in signal_label for k in ("買", "衍浪", "企穩"))
+        resonance = dual_inflow and is_actionable
+
         stocks_out[code] = {
             "name": STOCKS[code],
             **quotes[code],
-            **flows.get(code, {}),
+            **flow,
+            **sig,
+            "dual_inflow": dual_inflow,
+            "resonance": resonance,
         }
 
     north_vals = [v["north_flow_5d"] for v in stocks_out.values() if v.get("north_flow_5d") is not None]
     foreign_vals = [v["foreign_flow_5d"] for v in stocks_out.values() if v.get("foreign_flow_5d") is not None]
-    dual_inflow_count = sum(
-        1 for v in stocks_out.values()
-        if (v.get("north_flow_5d") or 0) > 0 and (v.get("foreign_flow_5d") or 0) > 0
-    )
+    dual_inflow_count = sum(1 for v in stocks_out.values() if v.get("dual_inflow"))
+    resonance_count = sum(1 for v in stocks_out.values() if v.get("resonance"))
 
     out = {
         "updated_at": datetime.now(HKT).strftime("%Y-%m-%d %H:%M:%S HKT"),
@@ -164,6 +247,7 @@ def fetch_all():
             "north_flow_5d_total": round(sum(north_vals), 2) if north_vals else None,
             "foreign_flow_5d_total": round(sum(foreign_vals), 2) if foreign_vals else None,
             "dual_inflow_count": dual_inflow_count,
+            "resonance_count": resonance_count,
         },
         "stocks": stocks_out,
     }
